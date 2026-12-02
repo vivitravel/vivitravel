@@ -15,7 +15,7 @@ export function Logo({
   const textColor = light ? "text-white" : "text-[#092B4D]";
   const taglineColor = light ? "text-white/70" : "text-[#087F9D]";
   // Ícono a color: recorte del logo oficial que mandó el cliente el 10/11 (más limpio que el vectorizado).
-  const icon = light ? "/brand/logo-icon-white.svg" : "/brand/logo-icon.svg";
+  const icon = light ? "/brand/logo-icon-white.svg" : "/brand/logo-icon-v.png";
 
   if (responsive) {
     return (
