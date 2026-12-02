@@ -50,6 +50,8 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
   const filters: SearchFilters = {
     q: one(sp.q),
     destino: one(sp.destino),
+    provincia: one(sp.provincia),
+    localidad: one(sp.localidad),
     categoria,
     tema: one(sp.tema),
     min: num(sp.min),
@@ -85,6 +87,8 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
           {/* Mantiene los filtros que no se editan en este panel */}
           {filters.q && <input type="hidden" name="q" value={filters.q} />}
           {filters.destino && <input type="hidden" name="destino" value={filters.destino} />}
+          {filters.provincia && <input type="hidden" name="provincia" value={filters.provincia} />}
+          {filters.localidad && <input type="hidden" name="localidad" value={filters.localidad} />}
           {filters.categoria && <input type="hidden" name="categoria" value={filters.categoria} />}
           {filters.tema && <input type="hidden" name="tema" value={filters.tema} />}
           <input type="hidden" name="vista" value={vista} />
@@ -170,7 +174,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
         <div className="mb-5 rounded-card bg-surface p-3">
           <SearchForm
             compact
-            values={{ q: filters.q, destino: filters.destino, categoria: filters.categoria }}
+            values={{ provincia: filters.provincia, localidad: filters.localidad, categoria: filters.categoria }}
           />
         </div>
 

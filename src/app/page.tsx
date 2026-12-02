@@ -71,9 +71,11 @@ async function Categories() {
             <li key={c.id} className="flex">
               <Link
                 href={`/buscar?categoria=${c.slug}`}
-                className="flex w-full flex-col items-center justify-center gap-2 rounded-card border border-border-soft bg-surface p-4 text-center text-sm font-semibold transition hover:border-turquoise"
+                className="group flex w-full flex-col items-center justify-center gap-3 rounded-card border border-border-soft bg-surface px-4 py-6 text-center text-sm font-semibold transition duration-200 hover:-translate-y-1 hover:border-turquoise hover:bg-white hover:shadow-[0_12px_28px_-10px_rgba(9,43,77,0.35)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cyan md:text-base"
               >
-                <Icon className="text-turquoise" size={28} aria-hidden />
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-turquoise shadow-sm transition duration-200 group-hover:bg-turquoise group-hover:text-white md:h-20 md:w-20">
+                  <Icon className="h-8 w-8 md:h-10 md:w-10" strokeWidth={1.75} aria-hidden />
+                </span>
                 {c.name}
               </Link>
             </li>

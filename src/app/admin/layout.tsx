@@ -3,7 +3,7 @@ export const instant = false;
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, FileText, Building2, Users, MapPin, Tag, CreditCard } from "lucide-react";
+import { LayoutDashboard, FileText, Building2, Users, MapPin, Tag, CreditCard, Settings } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 
 const nav = [
@@ -14,6 +14,7 @@ const nav = [
   { href: "/admin/destinos", label: "Destinos", icon: MapPin },
   { href: "/admin/categorias", label: "Categorías", icon: Tag },
   { href: "/admin/planes", label: "Planes", icon: CreditCard },
+  { href: "/admin/sitio", label: "Sitio", icon: Settings },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

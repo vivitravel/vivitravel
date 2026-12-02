@@ -24,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/destinos`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${SITE_URL}/terminos`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/privacidad`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE_URL}/cookies`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.2 },
   ];
 
   const destinationRoutes: MetadataRoute.Sitemap = (destinations ?? []).map((d) => ({

@@ -82,6 +82,8 @@ export type AttributeDef = {
 export type SearchFilters = {
   q?: string;
   destino?: string;
+  provincia?: string;
+  localidad?: string;
   categoria?: string;
   tema?: string;
   min?: number;

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -7,6 +6,7 @@ import { Globe, Mail, MapPin, MessageCircle, Navigation, Phone } from "lucide-re
 import { Facebook, Instagram } from "@/components/icons";
 import { TrackedLink, ViewTracker } from "@/components/tracking";
 import { MapboxMap } from "@/components/MapboxMap";
+import { ListingGallery } from "@/components/ListingGallery";
 import { externalUrl, formatPrice, mediaUrl, priceUnitLabel, videoEmbedUrl, whatsappLink } from "@/lib/format";
 import { getListingBySlug } from "@/lib/data";
 import { getMyFavoriteIds } from "@/lib/user-data";
@@ -164,33 +164,9 @@ async function Content({ params }: Pick<Props, "params">) {
         <div className="space-y-6">
           <section aria-label="Fotos">
             {l.media.length ? (
-              <div className="grid gap-2">
-                <div className="relative aspect-[16/9] overflow-hidden rounded-card bg-surface">
-                  <Image
-                    src={mediaUrl(l.media[0].storage_path)!}
-                    alt={l.media[0].alt_text ?? l.title}
-                    fill
-                    priority
-                    sizes="(min-width: 1024px) 60vw, 100vw"
-                    className="object-cover"
-                  />
-                </div>
-                {l.media.length > 1 && (
-                  <ul className="grid grid-cols-4 gap-2">
-                    {l.media.slice(1, 5).map((m) => (
-                      <li key={m.storage_path} className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface">
-                        <Image
-                          src={mediaUrl(m.storage_path)!}
-                          alt={m.alt_text ?? l.title}
-                          fill
-                          sizes="15vw"
-                          className="object-cover"
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              <ListingGallery
+                photos={l.media.map((m) => ({ src: mediaUrl(m.storage_path)!, alt: m.alt_text ?? l.title }))}
+              />
             ) : (
               <div className="flex aspect-[16/9] items-center justify-center rounded-card bg-surface text-muted">
                 Sin fotos

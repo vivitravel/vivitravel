@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Montserrat } from "next/font/google";
 import Script from "next/script";
 import { Suspense } from "react";
-import { SiteFooter } from "@/components/SiteFooter";
+import { SiteFooter, WhatsAppFloat } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
@@ -55,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         <div className="flex-1">{children}</div>
         <SiteFooter />
+        <WhatsAppFloat />
       </body>
     </html>
   );

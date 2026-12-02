@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -253,4 +253,37 @@ export async function setUserRole(userId: string, role: string) {
   const { error } = await supabase.from("profiles").update({ role }).eq("id", userId);
   if (error) throw new Error(error.message);
   revalidatePath("/admin/usuarios");
+}
+
+// ── Sitio (portada, contacto, redes y datos fiscales) ─────────
+
+const SITE_KEYS = [
+  "hero_title",
+  "hero_subtitle",
+  "contact_email",
+  "whatsapp_number",
+  "instagram_url",
+  "facebook_url",
+  "tiktok_url",
+  "youtube_url",
+  "legal_name",
+  "cuit",
+  "legal_address",
+  "legal_updated",
+  "afip_data_fiscal_url",
+] as const;
+
+export async function updateSiteSettings(formData: FormData) {
+  await requireAdmin();
+  const supabase = createAdminClient();
+  const rows = SITE_KEYS.map((key) => {
+    let value = String(formData.get(key) ?? "").trim();
+    if (key === "whatsapp_number") value = value.replace(/\D/g, "");
+    return { key, value };
+  });
+  const { error } = await supabase.from("site_settings").upsert(rows, { onConflict: "key" });
+  if (error) throw new Error(error.message);
+  updateTag("site-settings");
+  revalidatePath("/", "layout");
+  redirect("/admin/sitio?guardado=1");
 }

@@ -1,4 +1,4 @@
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "./supabase/public";
 import type {
   AttributeDef,
@@ -62,22 +62,93 @@ export async function getDestinationBySlug(slug: string): Promise<Destination | 
   return (data as Destination) ?? null;
 }
 
-export type SiteSettings = { hero_image: string; hero_title: string; hero_subtitle: string };
+export type SiteSettings = {
+  hero_image: string;
+  hero_title: string;
+  hero_subtitle: string;
+  contact_email: string;
+  whatsapp_number: string;
+  instagram_url: string;
+  facebook_url: string;
+  tiktok_url: string;
+  youtube_url: string;
+  legal_name: string;
+  cuit: string;
+  legal_address: string;
+  legal_updated: string;
+  afip_data_fiscal_url: string;
+};
 
-// Textos e imágenes editables desde el panel de administración.
+// Textos, contacto y datos legales editables desde el panel de administración ("Sitio").
 export async function getSiteSettings(): Promise<SiteSettings> {
   "use cache";
   cacheLife("minutes");
+  cacheTag("site-settings");
   const db = createPublicClient();
   const { data } = await db.from("site_settings").select("key, value");
-  const map = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+  const map = Object.fromEntries((data ?? []).map((r) => [r.key, typeof r.value === "string" ? r.value.trim() : ""]));
   return {
     hero_image: map.hero_image || "hero/portada.jpg",
     hero_title: map.hero_title || "Descubrí. Explorá. Viví.",
     hero_subtitle:
       map.hero_subtitle ||
       "Todos los destinos, en un solo lugar. Encontrá propuestas de toda la Argentina y contactá directo con los prestadores.",
+    contact_email: map.contact_email || "",
+    whatsapp_number: map.whatsapp_number || "",
+    instagram_url: map.instagram_url || "",
+    facebook_url: map.facebook_url || "",
+    tiktok_url: map.tiktok_url || "",
+    youtube_url: map.youtube_url || "",
+    legal_name: map.legal_name || "",
+    cuit: map.cuit || "",
+    legal_address: map.legal_address || "",
+    legal_updated: map.legal_updated || "",
+    afip_data_fiscal_url: map.afip_data_fiscal_url || "",
   };
+}
+
+// Patrón para ilike que ignora tildes: "Río Negro" encuentra también "Rio Negro".
+function accentPattern(value: string) {
+  return value
+    .replace(/[%_,()]/g, " ")
+    .trim()
+    .replace(/[aáàäeéèëiíìïoóòöuúùü]/gi, "_");
+}
+
+const fold = (v: string) =>
+  v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+export type SearchLocations = { province: string; localities: string[] }[];
+
+// Provincias y localidades para el buscador: salen de los destinos y de las publicaciones
+// publicadas, así que se actualizan solas cuando se carga algo nuevo.
+export async function getSearchLocations(): Promise<SearchLocations> {
+  "use cache";
+  cacheLife("minutes");
+  const db = createPublicClient();
+  const [{ data: dests }, { data: rows }] = await Promise.all([
+    db.from("destinations").select("name, province"),
+    db.from("listings").select("province, locality").eq("status", "published").limit(5000),
+  ]);
+
+  const provinces = new Map<string, { name: string; localities: Map<string, string> }>();
+  const add = (province?: string | null, locality?: string | null) => {
+    if (!province?.trim()) return;
+    const pk = fold(province);
+    if (!provinces.has(pk)) provinces.set(pk, { name: province.trim(), localities: new Map() });
+    if (locality?.trim()) {
+      const entry = provinces.get(pk)!;
+      const lk = fold(locality);
+      if (!entry.localities.has(lk)) entry.localities.set(lk, locality.trim());
+    }
+  };
+  for (const d of dests ?? []) add(d.province, d.name);
+  for (const r of rows ?? []) add(r.province, r.locality);
+
+  const sort = (x: string, y: string) => x.localeCompare(y, "es");
+  return [...provinces.values()]
+    .map((p) => ({ province: p.name, localities: [...p.localities.values()].sort(sort) }))
+    .sort((x, y) => sort(x.province, y.province));
 }
 
 export async function getCategories(): Promise<Category[]> {
@@ -149,6 +220,17 @@ export async function searchListings(filters: SearchFilters): Promise<ListingCar
     .eq("status", "published");
 
   if (filters.destino) query = query.eq("destinations.slug", filters.destino);
+  if (filters.provincia) query = query.ilike("province", accentPattern(filters.provincia));
+  if (filters.localidad) {
+    const pattern = accentPattern(filters.localidad);
+    // La localidad puede ser un destino (ej. "Bariloche") o la localidad cargada en la publicación.
+    let destQuery = db.from("destinations").select("id").ilike("name", pattern);
+    if (filters.provincia) destQuery = destQuery.ilike("province", accentPattern(filters.provincia));
+    const { data: destRows } = await destQuery;
+    const destIds = (destRows ?? []).map((d) => d.id as string);
+    const conditions = [`locality.ilike.%${pattern}%`, ...destIds.map((id) => `destination_id.eq.${id}`)];
+    query = query.or(conditions.join(","));
+  }
   if (filters.categoria) query = query.eq("categories.slug", filters.categoria);
   if (filters.tema) query = query.eq("listing_tags.tags.slug", filters.tema);
   if (filters.q) {
