@@ -21,7 +21,7 @@ export async function SiteHeader() {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 lg:gap-6">
         <Logo height={60} responsive />
 
-        <nav aria-label="Principal" className="hidden items-center gap-6 text-sm font-semibold lg:flex">
+        <nav aria-label="Principal" className="hidden items-center gap-5 text-sm font-semibold xl:flex">
           {links.map((l) => (
             <Link key={l.href} href={l.href} className="text-navy hover:text-turquoise">
               {l.label}
@@ -34,7 +34,7 @@ export async function SiteHeader() {
             <AuthButtons />
           </Suspense>
 
-          <details className="relative lg:hidden">
+          <details className="relative xl:hidden">
           <summary
             aria-label="Abrir menú"
             className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-lg border border-border-soft"

@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatPrice } from "@/lib/format";
 import { PublicacionActions } from "./PublicacionActions";
+import { bulkSetListingStatus } from "@/app/actions/admin";
+import { SelectAll } from "./SelectAll";
 
 export const metadata: Metadata = { title: "Publicaciones — Admin" };
 
@@ -24,8 +26,9 @@ async function getListings(status?: string) {
              categories(name), destinations(name),
              providers(business_name)`)
     .order("created_at", { ascending: false })
-    .limit(100);
-  if (status) q = q.eq("status", status);
+    .limit(500);
+  if (status === "editorial") q = q.eq("is_editorial", true);
+  else if (status) q = q.eq("status", status);
   const { data } = await q;
   return data ?? [];
 }
@@ -43,6 +46,7 @@ export default async function PublicacionesPage({ searchParams }: Props) {
     { label: "Publicadas", value: "published" },
     { label: "Pausadas", value: "paused" },
     { label: "Borradores", value: "draft" },
+    { label: "Gratuitas", value: "editorial" },
     { label: "Rechazadas", value: "rejected" },
   ];
 
@@ -71,6 +75,24 @@ export default async function PublicacionesPage({ searchParams }: Props) {
         ))}
       </div>
 
+      <form
+        id="bulk"
+        action={bulkSetListingStatus}
+        className="flex flex-wrap items-center gap-2 rounded-xl bg-surface px-4 py-3 text-sm"
+      >
+        <input type="hidden" name="back" value={status ? `/admin/publicaciones?status=${status}` : "/admin/publicaciones"} />
+        <span className="font-semibold text-navy">{listings.length} publicaciones · Con las marcadas:</span>
+        <button name="bulk_status" value="published" className="rounded-lg bg-turquoise px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
+          Publicar
+        </button>
+        <button name="bulk_status" value="draft" className="rounded-lg border border-border-soft bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-white/70">
+          Pasar a borrador
+        </button>
+        <button name="bulk_status" value="paused" className="rounded-lg border border-border-soft bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-white/70">
+          Pausar
+        </button>
+      </form>
+
       {listings.length === 0 ? (
         <p className="rounded-card border border-dashed border-border-soft p-10 text-center text-muted">
           No hay publicaciones con este filtro.
@@ -80,6 +102,9 @@ export default async function PublicacionesPage({ searchParams }: Props) {
           <table className="w-full text-sm">
             <thead className="bg-surface text-xs font-semibold uppercase tracking-wide text-muted">
               <tr>
+                <th className="w-10 px-4 py-3 text-left">
+                  <SelectAll />
+                </th>
                 <th className="px-4 py-3 text-left">Título</th>
                 <th className="px-4 py-3 text-left">Destino / Categoría</th>
                 <th className="px-4 py-3 text-left">Prestador</th>
@@ -94,9 +119,24 @@ export default async function PublicacionesPage({ searchParams }: Props) {
                 return (
                   <tr key={l.id} className="hover:bg-surface/50">
                     <td className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        name="ids"
+                        value={l.id}
+                        form="bulk"
+                        aria-label={`Marcar ${l.title}`}
+                        className="h-4 w-4 accent-turquoise"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
                       <p className="font-semibold text-navy">{l.title}</p>
                       {l.is_editorial && (
-                        <span className="text-xs text-turquoise">Editorial gratuita</span>
+                        <span className="text-xs text-turquoise">
+                          Editorial gratuita ·{" "}
+                          <Link href={`/admin/publicaciones/${l.id}/editar`} className="font-semibold underline">
+                            Editar y fotos
+                          </Link>
+                        </span>
                       )}
                       {l.featured && (
                         <span className="ml-2 rounded-full bg-orange/15 px-2 py-0.5 text-xs font-semibold text-orange">★ Destacada</span>

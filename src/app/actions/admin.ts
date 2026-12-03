@@ -130,7 +130,7 @@ export async function updateListing(listingId: string, formData: FormData) {
   const supabase = createAdminClient();
 
   const fields: Record<string, unknown> = {};
-  for (const key of ["title", "description", "address", "province", "locality", "official_url", "hours", "how_to_get_there", "status"]) {
+  for (const key of ["title", "description", "address", "province", "locality", "official_url", "hours", "how_to_get_there", "video_url", "status"]) {
     const v = formData.get(key);
     if (v !== null) fields[key] = v || null;
   }
@@ -150,7 +150,80 @@ export async function updateListing(listingId: string, formData: FormData) {
   const { error } = await supabase.from("listings").update(fields).eq("id", listingId);
   if (error) throw new Error(error.message);
   revalidatePath("/admin/publicaciones");
-  redirect("/admin/publicaciones");
+  redirect(`/admin/publicaciones/${listingId}/editar?guardado=1`);
+}
+
+// Cambia el estado de varias publicaciones a la vez (checkboxes de la lista del admin).
+export async function bulkSetListingStatus(formData: FormData) {
+  await requireAdmin();
+  const ids = formData.getAll("ids").map(String).filter(Boolean);
+  const status = String(formData.get("bulk_status") ?? "");
+  const back = String(formData.get("back") ?? "/admin/publicaciones");
+  if (ids.length && ["published", "draft", "paused"].includes(status)) {
+    const supabase = createAdminClient();
+    const { error } = await supabase.from("listings").update({ status }).in("id", ids);
+    if (error) throw new Error(error.message);
+  }
+  revalidatePath("/admin/publicaciones");
+  revalidatePath("/admin");
+  redirect(back.startsWith("/admin/publicaciones") ? back : "/admin/publicaciones");
+}
+
+// ── Fotos de publicaciones (editoriales) ──────────────────────
+
+export async function addListingMedia(listingId: string, paths: string[], altText: string) {
+  await requireAdmin();
+  const supabase = createAdminClient();
+  const { data: current } = await supabase
+    .from("listing_media")
+    .select("sort_order, is_cover")
+    .eq("listing_id", listingId);
+  const start = Math.max(-1, ...(current ?? []).map((m) => m.sort_order)) + 1;
+  const hasCover = (current ?? []).some((m) => m.is_cover);
+  const rows = paths.map((storage_path, i) => ({
+    listing_id: listingId,
+    storage_path,
+    sort_order: start + i,
+    is_cover: !hasCover && i === 0,
+    alt_text: altText,
+  }));
+  const { error } = await supabase.from("listing_media").insert(rows);
+  if (error) throw new Error(error.message);
+  revalidatePath(`/admin/publicaciones/${listingId}/editar`);
+}
+
+export async function deleteListingMedia(mediaId: string) {
+  await requireAdmin();
+  const supabase = createAdminClient();
+  const { data: media } = await supabase
+    .from("listing_media")
+    .select("listing_id, storage_path, is_cover")
+    .eq("id", mediaId)
+    .single();
+  if (!media) return;
+  await supabase.from("listing_media").delete().eq("id", mediaId);
+  await supabase.storage.from("listing-media").remove([media.storage_path]);
+  if (media.is_cover) {
+    const { data: next } = await supabase
+      .from("listing_media")
+      .select("id")
+      .eq("listing_id", media.listing_id)
+      .order("sort_order")
+      .limit(1)
+      .maybeSingle();
+    if (next) await supabase.from("listing_media").update({ is_cover: true }).eq("id", next.id);
+  }
+  revalidatePath(`/admin/publicaciones/${media.listing_id}/editar`);
+}
+
+export async function setListingCover(mediaId: string) {
+  await requireAdmin();
+  const supabase = createAdminClient();
+  const { data: media } = await supabase.from("listing_media").select("listing_id").eq("id", mediaId).single();
+  if (!media) return;
+  await supabase.from("listing_media").update({ is_cover: false }).eq("listing_id", media.listing_id);
+  await supabase.from("listing_media").update({ is_cover: true, sort_order: -1 }).eq("id", mediaId);
+  revalidatePath(`/admin/publicaciones/${media.listing_id}/editar`);
 }
 
 // ── Prestadores ────────────────────────────────────────────────
