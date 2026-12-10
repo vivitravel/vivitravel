@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { inArgentina } from "@/lib/geo";
 
 function generateSlug(title: string): string {
   const base = title
@@ -93,9 +94,18 @@ export async function saveListing(prevState: string | null, formData: FormData) 
   if (!province || !locality) return "Provincia y localidad son obligatorias.";
   if (!price_from || price_from < 0) return "El precio es obligatorio.";
 
+  const latText = String(formData.get("lat") ?? "");
+  const lngText = String(formData.get("lng") ?? "");
+  const coords = latText && lngText ? { lat: Number(latText), lng: Number(lngText) } : null;
+  if (coords && !inArgentina(coords)) return "La ubicación del mapa tiene que estar en Argentina.";
+
   const listingFields = {
     provider_id: provider.id,
     category_id,
+    destination_id: String(formData.get("destination_id") ?? "") || null,
+    address: String(formData.get("address") ?? "").trim() || null,
+    lat: coords?.lat ?? null,
+    lng: coords?.lng ?? null,
     title,
     province,
     locality,

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { saveListing } from "@/app/actions/provider";
 import { createBrowserClient } from "@supabase/ssr";
 import type { Category, AttributeDef } from "@/lib/types";
+import { LocationPicker } from "@/components/LocationPicker";
+import type { Coords } from "@/lib/geo";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -24,6 +26,7 @@ const PRICE_UNITS = [
 
 type Props = {
   categories: Category[];
+  destinations: { id: string; name: string; province: string }[];
   providerId: string;
   initial?: {
     id: string;
@@ -32,6 +35,10 @@ type Props = {
     description: string | null;
     province: string;
     locality: string;
+    destination_id: string | null;
+    address: string | null;
+    lat: number | null;
+    lng: number | null;
     price_from: number;
     price_unit: string;
     video_url: string | null;
@@ -40,7 +47,7 @@ type Props = {
   };
 };
 
-export function PublicacionForm({ categories, providerId, initial }: Props) {
+export function PublicacionForm({ categories, destinations, providerId, initial }: Props) {
   const [step, setStep] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -51,6 +58,11 @@ export function PublicacionForm({ categories, providerId, initial }: Props) {
   const [description, setDescription] = useState(initial?.description ?? "");
   const [province, setProvince] = useState(initial?.province ?? "");
   const [locality, setLocality] = useState(initial?.locality ?? "");
+  const [destinationId, setDestinationId] = useState(initial?.destination_id ?? "");
+  const [address, setAddress] = useState(initial?.address ?? "");
+  const [coords, setCoords] = useState<Coords | null>(
+    initial?.lat != null && initial?.lng != null ? { lat: initial.lat, lng: initial.lng } : null,
+  );
   const [priceFrom, setPriceFrom] = useState(initial?.price_from ? String(initial.price_from) : "");
   const [priceUnit, setPriceUnit] = useState(initial?.price_unit ?? "other");
 
@@ -130,6 +142,10 @@ export function PublicacionForm({ categories, providerId, initial }: Props) {
       fd.append("description", description);
       fd.append("province", province);
       fd.append("locality", locality);
+      fd.append("destination_id", destinationId);
+      fd.append("address", address);
+      fd.append("lat", coords ? String(coords.lat) : "");
+      fd.append("lng", coords ? String(coords.lng) : "");
       fd.append("price_from", priceFrom);
       fd.append("price_unit", priceUnit);
       fd.append("video_url", videoUrl);
@@ -213,6 +229,24 @@ export function PublicacionForm({ categories, providerId, initial }: Props) {
                 <span className={lblTxt}>Localidad *</span>
                 <input className={input} value={locality} onChange={(e) => setLocality(e.target.value)} placeholder="Bariloche" />
               </div>
+            </div>
+            <label className={lbl}>
+              <span className={lblTxt}>Destino</span>
+              <select className={input} value={destinationId} onChange={(e) => setDestinationId(e.target.value)}>
+                <option value="">Ninguno de estos</option>
+                {destinations.map((d) => (
+                  <option key={d.id} value={d.id}>{d.name} ({d.province})</option>
+                ))}
+              </select>
+              <span className="block text-xs text-muted">Tu publicación aparece en la página de ese destino.</span>
+            </label>
+            <label className={lbl}>
+              <span className={lblTxt}>Dirección</span>
+              <input className={input} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Av. Bustillo km 12" />
+            </label>
+            <div className="space-y-1">
+              <span className={lblTxt}>Ubicación en el mapa</span>
+              <LocationPicker value={coords} onChange={setCoords} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className={lbl}>

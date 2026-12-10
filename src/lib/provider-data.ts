@@ -35,6 +35,10 @@ export type ProviderListingDetail = {
   description: string | null;
   province: string;
   locality: string;
+  destination_id: string | null;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
   price_from: number;
   price_unit: string;
   status: string;
@@ -78,7 +82,7 @@ export async function getMyListingById(listingId: string, providerId: string): P
   const supabase = await createClient();
   const { data } = await supabase
     .from("listings")
-    .select("id, title, slug, category_id, description, province, locality, price_from, price_unit, status, video_url, listing_attribute_values(attribute_id, value, attributes(key)), listing_media(id, storage_path, sort_order)")
+    .select("id, title, slug, category_id, description, province, locality, destination_id, address, lat, lng, price_from, price_unit, status, video_url, listing_attribute_values(attribute_id, value, attributes(key)), listing_media(id, storage_path, sort_order)")
     .eq("id", listingId)
     .eq("provider_id", providerId)
     .maybeSingle();
@@ -97,6 +101,10 @@ export async function getMyListingById(listingId: string, providerId: string): P
     description: row.description,
     province: row.province,
     locality: row.locality,
+    destination_id: row.destination_id,
+    address: row.address,
+    lat: row.lat,
+    lng: row.lng,
     price_from: Number(row.price_from),
     price_unit: row.price_unit,
     status: row.status,
