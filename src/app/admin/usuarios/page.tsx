@@ -1,7 +1,7 @@
 export const instant = false;
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminClient } from "@/lib/admin-guard";
 import { ChangeRoleForm } from "./ChangeRoleForm";
 
 export const metadata: Metadata = { title: "Usuarios — Admin" };
@@ -13,7 +13,7 @@ const ROLES: Record<string, string> = {
 };
 
 async function getUsers() {
-  const supabase = createAdminClient();
+  const supabase = await requireAdminClient();
   const { data } = await supabase
     .from("profiles")
     .select("id, full_name, role, created_at")

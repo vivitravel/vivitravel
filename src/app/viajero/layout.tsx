@@ -8,7 +8,8 @@ export default async function ViajeroLayout({ children }: { children: React.Reac
   const user = await getCurrentUser();
 
   if (!user) redirect("/login");
-  if (user.rol === "prestador" || user.rol === "admin") redirect("/prestador");
+  if (user.rol === "admin") redirect("/admin");
+  if (user.rol === "prestador") redirect("/prestador");
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">

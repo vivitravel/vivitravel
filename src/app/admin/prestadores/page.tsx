@@ -1,13 +1,13 @@
 export const instant = false;
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminClient } from "@/lib/admin-guard";
 import { approveProvider } from "@/app/actions/admin";
 
 export const metadata: Metadata = { title: "Prestadores — Admin" };
 
 async function getProviders(aprobados?: string) {
-  const supabase = createAdminClient();
+  const supabase = await requireAdminClient();
   let q = supabase
     .from("providers")
     .select(`id, business_name, province, locality, approved, created_at,

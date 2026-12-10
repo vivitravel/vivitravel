@@ -25,7 +25,7 @@ export default async function PrestadorPage() {
   if (!user) redirect("/login");
 
   const provider = await getMyProvider();
-  if (!provider) redirect("/prestador/onboarding");
+  if (!provider) redirect(user.rol === "admin" ? "/admin" : "/prestador/onboarding");
 
   const listings = await getMyListings(provider.id);
 

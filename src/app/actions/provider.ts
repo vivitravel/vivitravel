@@ -61,6 +61,14 @@ export async function upsertProvider(prevState: string | null, formData: FormDat
   redirect("/prestador");
 }
 
+// La publicación ya se guardó, pero falló un paso posterior (límite del plan, fotos, etc.).
+// Los mensajes de límite de plan vienen en español desde la base y se muestran tal cual.
+function partialSave(message: string) {
+  console.error("saveListing:", message);
+  const detalle = /plan/i.test(message) ? message : "Hubo un problema al completar la publicación.";
+  return `${detalle} Quedó guardada como borrador: editala desde "Mis publicaciones".`;
+}
+
 export async function saveListing(prevState: string | null, formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -94,12 +102,6 @@ export async function saveListing(prevState: string | null, formData: FormData) 
     description: String(formData.get("description") ?? "").trim() || null,
     price_from,
     price_unit: String(formData.get("price_unit") ?? "other"),
-    whatsapp: String(formData.get("whatsapp") ?? "").trim() || null,
-    instagram: String(formData.get("instagram") ?? "").trim() || null,
-    facebook: String(formData.get("facebook") ?? "").trim() || null,
-    website: String(formData.get("website") ?? "").trim() || null,
-    email: String(formData.get("email") ?? "").trim() || null,
-    phone: String(formData.get("phone") ?? "").trim() || null,
     video_url: String(formData.get("video_url") ?? "").trim() || null,
   };
 
@@ -111,7 +113,10 @@ export async function saveListing(prevState: string | null, formData: FormData) 
       .update(listingFields)
       .eq("id", listingId)
       .eq("provider_id", provider.id);
-    if (error) return "No pudimos guardar la publicación. Intentá de nuevo.";
+    if (error) {
+      console.error("saveListing update:", error.message);
+      return "No pudimos guardar la publicación. Intentá de nuevo.";
+    }
   } else {
     const slug = generateSlug(title);
     const { data: newListing, error } = await supabase
@@ -119,7 +124,10 @@ export async function saveListing(prevState: string | null, formData: FormData) 
       .insert({ ...listingFields, slug, status: "draft" })
       .select("id")
       .single();
-    if (error || !newListing) return "No pudimos crear la publicación. Intentá de nuevo.";
+    if (error || !newListing) {
+      console.error("saveListing insert:", error?.message);
+      return "No pudimos crear la publicación. Intentá de nuevo.";
+    }
     savedListingId = newListing.id;
   }
 
@@ -162,7 +170,8 @@ export async function saveListing(prevState: string | null, formData: FormData) 
         .filter((x): x is { listing_id: string; attribute_id: string; value: unknown } => x !== null);
 
       if (toInsert.length) {
-        await supabase.from("listing_attribute_values").insert(toInsert);
+        const { error } = await supabase.from("listing_attribute_values").insert(toInsert);
+        if (error) return partialSave(error.message);
       }
     }
   }
@@ -176,17 +185,19 @@ export async function saveListing(prevState: string | null, formData: FormData) 
       sort_order: i,
       is_cover: i === 0,
     }));
-    await supabase.from("listing_media").insert(mediaRows);
+    const { error } = await supabase.from("listing_media").insert(mediaRows);
+    if (error) return partialSave(error.message);
   }
 
   // Set status to in_review when submitting
   const submit = String(formData.get("submit_action") ?? "");
   if (submit === "publicar" && savedListingId) {
-    await supabase
+    const { error } = await supabase
       .from("listings")
       .update({ status: "in_review" })
       .eq("id", savedListingId)
       .eq("provider_id", provider.id);
+    if (error) return partialSave(error.message);
   }
 
   revalidatePath("/prestador");

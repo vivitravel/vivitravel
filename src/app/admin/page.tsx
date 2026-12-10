@@ -2,12 +2,12 @@ export const instant = false;
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminClient } from "@/lib/admin-guard";
 
 export const metadata: Metadata = { title: "Admin — Vivitravels" };
 
 async function getMetrics() {
-  const supabase = createAdminClient();
+  const supabase = await requireAdminClient();
 
   const [
     { count: totalListings },

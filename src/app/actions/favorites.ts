@@ -10,13 +10,18 @@ export async function toggleFavorite(listingId: string): Promise<{ favorited: bo
 
   const { data: existing } = await supabase
     .from("favorites")
-    .select("id")
+    .select("listing_id")
     .eq("user_id", user.id)
     .eq("listing_id", listingId)
     .maybeSingle();
 
   if (existing) {
-    await supabase.from("favorites").delete().eq("id", existing.id);
+    const { error } = await supabase
+      .from("favorites")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("listing_id", listingId);
+    if (error) return { error: "No pudimos quitarlo de favoritos." };
     revalidatePath("/viajero/favoritos");
     return { favorited: false };
   } else {

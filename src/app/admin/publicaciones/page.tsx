@@ -2,7 +2,7 @@ export const instant = false;
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminClient } from "@/lib/admin-guard";
 import { formatPrice } from "@/lib/format";
 import { PublicacionActions } from "./PublicacionActions";
 import { bulkSetListingStatus } from "@/app/actions/admin";
@@ -19,7 +19,7 @@ const STATUS_LABEL: Record<string, { label: string; cls: string }> = {
 };
 
 async function getListings(status?: string) {
-  const supabase = createAdminClient();
+  const supabase = await requireAdminClient();
   let q = supabase
     .from("listings")
     .select(`id, title, slug, status, featured, is_editorial, price_from, created_at,

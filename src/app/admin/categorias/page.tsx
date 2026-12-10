@@ -1,7 +1,7 @@
 export const instant = false;
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminClient } from "@/lib/admin-guard";
 import { upsertCategory, deleteCategory } from "@/app/actions/admin";
 
 export const metadata: Metadata = { title: "Categorías — Admin" };
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Categorías — Admin" };
 const inp = "rounded-xl border border-border-soft bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-turquoise";
 
 async function getCategories() {
-  const supabase = createAdminClient();
+  const supabase = await requireAdminClient();
   const { data } = await supabase
     .from("categories")
     .select("id, name, slug, icon, sort_order, attributes(id, key, label, type, required, filterable)")

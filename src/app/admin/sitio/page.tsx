@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CheckCircle2 } from "lucide-react";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminClient } from "@/lib/admin-guard";
 import { updateSiteSettings } from "@/app/actions/admin";
 
 export const metadata: Metadata = { title: "Sitio — Admin" };
@@ -50,7 +50,7 @@ const GROUPS: { title: string; fields: Field[] }[] = [
 ];
 
 async function getValues() {
-  const supabase = createAdminClient();
+  const supabase = await requireAdminClient();
   const { data } = await supabase.from("site_settings").select("key, value");
   return Object.fromEntries((data ?? []).map((r) => [r.key, typeof r.value === "string" ? r.value : ""]));
 }

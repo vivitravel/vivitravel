@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CheckCircle2 } from "lucide-react";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminClient } from "@/lib/admin-guard";
 import { updateListing } from "@/app/actions/admin";
 import { MediaManager } from "./MediaManager";
 
@@ -28,7 +28,7 @@ export default function EditarPublicacionPage({ params, searchParams }: { params
 async function Editor({ params, searchParams }: { params: Params; searchParams: SP }) {
   await connection();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const supabase = createAdminClient();
+  const supabase = await requireAdminClient();
   const [{ data: l }, { data: categories }, { data: destinations }, { data: media }] = await Promise.all([
     supabase.from("listings").select("*").eq("id", id).maybeSingle(),
     supabase.from("categories").select("id, name").order("sort_order"),

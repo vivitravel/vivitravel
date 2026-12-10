@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useEffect } from "react";
+import Link from "next/link";
 import { saveListing } from "@/app/actions/provider";
 import { createBrowserClient } from "@supabase/ssr";
 import type { Category, AttributeDef } from "@/lib/types";
@@ -33,12 +34,6 @@ type Props = {
     locality: string;
     price_from: number;
     price_unit: string;
-    whatsapp: string | null;
-    instagram: string | null;
-    facebook: string | null;
-    website: string | null;
-    email: string | null;
-    phone: string | null;
     video_url: string | null;
     attrValues: Record<string, unknown>;
     mediaPaths: string[];
@@ -69,12 +64,6 @@ export function PublicacionForm({ categories, providerId, initial }: Props) {
       ])
     )
   );
-  const [whatsapp, setWhatsapp] = useState(initial?.whatsapp ?? "");
-  const [instagram, setInstagram] = useState(initial?.instagram ?? "");
-  const [facebook, setFacebook] = useState(initial?.facebook ?? "");
-  const [website, setWebsite] = useState(initial?.website ?? "");
-  const [emailContact, setEmailContact] = useState(initial?.email ?? "");
-  const [phone, setPhone] = useState(initial?.phone ?? "");
   const [videoUrl, setVideoUrl] = useState(initial?.video_url ?? "");
 
   // Step 3 state
@@ -143,12 +132,6 @@ export function PublicacionForm({ categories, providerId, initial }: Props) {
       fd.append("locality", locality);
       fd.append("price_from", priceFrom);
       fd.append("price_unit", priceUnit);
-      fd.append("whatsapp", whatsapp);
-      fd.append("instagram", instagram);
-      fd.append("facebook", facebook);
-      fd.append("website", website);
-      fd.append("email", emailContact);
-      fd.append("phone", phone);
       fd.append("video_url", videoUrl);
       fd.append("submit_action", submitAction);
 
@@ -164,7 +147,9 @@ export function PublicacionForm({ categories, providerId, initial }: Props) {
         fd.append("media_path", path);
       }
 
-      await saveListing(null, fd);
+      // Si todo sale bien la acción redirige; si devuelve texto, es un error para mostrar.
+      const result = await saveListing(null, fd);
+      if (result) setError(result);
     });
   }
 
@@ -281,33 +266,12 @@ export function PublicacionForm({ categories, providerId, initial }: Props) {
               </>
             )}
 
-            <p className="font-semibold text-navy">Datos de contacto</p>
-            <div className="grid grid-cols-2 gap-4">
-              <div className={lbl}>
-                <span className={lblTxt}>WhatsApp</span>
-                <input className={input} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+54 9 299 ..." />
-              </div>
-              <div className={lbl}>
-                <span className={lblTxt}>Teléfono</span>
-                <input className={input} value={phone} onChange={(e) => setPhone(e.target.value)} />
-              </div>
-              <div className={lbl}>
-                <span className={lblTxt}>Instagram</span>
-                <input className={input} value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@tunegocio" />
-              </div>
-              <div className={lbl}>
-                <span className={lblTxt}>Facebook</span>
-                <input className={input} value={facebook} onChange={(e) => setFacebook(e.target.value)} />
-              </div>
-              <div className={lbl}>
-                <span className={lblTxt}>Sitio web</span>
-                <input className={input} value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://..." />
-              </div>
-              <div className={lbl}>
-                <span className={lblTxt}>Email</span>
-                <input className={input} type="email" value={emailContact} onChange={(e) => setEmailContact(e.target.value)} />
-              </div>
-            </div>
+            <p className="rounded-xl bg-surface px-4 py-3 text-sm text-navy">
+              Los datos de contacto (WhatsApp, redes, web y mail) se toman de tu perfil.{" "}
+              <Link href="/prestador/perfil" className="font-semibold text-turquoise underline">
+                Editar mi perfil
+              </Link>
+            </p>
 
             <hr className="border-border-soft" />
             <p className="font-semibold text-navy">Video</p>

@@ -2,13 +2,13 @@ export const instant = false;
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminClient } from "@/lib/admin-guard";
 import { createEditorialListing } from "@/app/actions/admin";
 
 export const metadata: Metadata = { title: "Nueva publicación — Admin" };
 
 async function getCatalog() {
-  const supabase = createAdminClient();
+  const supabase = await requireAdminClient();
   const [{ data: categories }, { data: destinations }] = await Promise.all([
     supabase.from("categories").select("id, name").order("sort_order"),
     supabase.from("destinations").select("id, name, province").order("name"),

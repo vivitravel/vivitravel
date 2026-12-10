@@ -8,7 +8,8 @@ export default async function PrestadorLayout({ children }: { children: React.Re
   const user = await getCurrentUser();
 
   if (!user) redirect("/login");
-  if (user.rol === "viajero") redirect("/prestador/onboarding");
+  // Un viajero puede entrar a darse de alta: cada página redirige a /prestador/onboarding
+  // si no tiene negocio. No redirigir desde acá (onboarding usa este layout: sería un bucle).
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">

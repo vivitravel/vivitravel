@@ -29,9 +29,8 @@ export async function login(prevState: string | null, formData: FormData) {
       .select("role")
       .eq("id", data.user.id)
       .single();
-    if (perfil?.role === "provider" || perfil?.role === "admin") {
-      destino = "/prestador";
-    }
+    if (perfil?.role === "admin") destino = "/admin";
+    else if (perfil?.role === "provider") destino = "/prestador";
   }
 
   revalidatePath("/", "layout");

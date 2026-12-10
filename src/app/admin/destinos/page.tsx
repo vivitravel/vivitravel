@@ -1,7 +1,7 @@
 export const instant = false;
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminClient } from "@/lib/admin-guard";
 import { upsertDestination, deleteDestination } from "@/app/actions/admin";
 
 export const metadata: Metadata = { title: "Destinos — Admin" };
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Destinos — Admin" };
 const inp = "rounded-xl border border-border-soft bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-turquoise";
 
 async function getDestinations() {
-  const supabase = createAdminClient();
+  const supabase = await requireAdminClient();
   const { data } = await supabase.from("destinations").select("id, name, province, featured, sort_order").order("sort_order");
   return data ?? [];
 }

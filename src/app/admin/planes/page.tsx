@@ -1,12 +1,12 @@
 export const instant = false;
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminClient } from "@/lib/admin-guard";
 
 export const metadata: Metadata = { title: "Planes — Admin" };
 
 async function getPlans() {
-  const supabase = createAdminClient();
+  const supabase = await requireAdminClient();
   const { data } = await supabase.from("plans").select("*").order("sort_order");
   return data ?? [];
 }
