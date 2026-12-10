@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import { CheckCircle2 } from "lucide-react";
 import { requireAdminClient } from "@/lib/admin-guard";
 import { updateSiteSettings } from "@/app/actions/admin";
+import { siteAssetUrl } from "@/lib/format";
+import { HeroImageUpload } from "./HeroImageUpload";
 
 export const metadata: Metadata = { title: "Sitio — Admin" };
 
@@ -82,6 +84,8 @@ async function SitioForm({ searchParams }: { searchParams: SP }) {
           <CheckCircle2 size={18} aria-hidden /> Cambios guardados. Ya se ven en la web.
         </p>
       )}
+
+      <HeroImageUpload current={siteAssetUrl(values.hero_image || "hero/portada.jpg")} />
 
       <form action={updateSiteSettings} className="space-y-6">
         {GROUPS.map((g) => (

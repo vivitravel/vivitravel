@@ -125,3 +125,19 @@ export async function removeCategory(_prev: FormState, formData: FormData): Prom
   refresh("categories");
   return { ok: true, message: "Categoría eliminada." };
 }
+
+/** Foto de portada de la home: ya subida a Storage desde el navegador. */
+export async function setHeroImage(path: string): Promise<FormState> {
+  const supabase = await adminSession();
+  if (!supabase) return NOT_ADMIN;
+  if (!/^hero\/[a-z0-9._-]+$/i.test(path)) return { ok: false, message: "Archivo no válido." };
+
+  const { error } = await supabase.from("site_settings").update({ value: path }).eq("key", "hero_image");
+  if (error) {
+    console.error("setHeroImage:", error.message);
+    return { ok: false, message: "No pudimos guardar la foto." };
+  }
+  updateTag("site-settings");
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Portada actualizada. Ya se ve en la página de inicio." };
+}
