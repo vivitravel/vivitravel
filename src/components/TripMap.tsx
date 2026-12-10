@@ -23,8 +23,11 @@ export function TripMap({ stops, className = "h-72 w-full rounded-card overflow-
     if (!container.current || !token || stops.length === 0) return;
 
     let map: mapboxgl.Map;
+    // Si el efecto se limpia antes de que cargue la librería, no hay que crear el mapa.
+    let cancelled = false;
     import("mapbox-gl").then((mapboxgl) => {
       import("mapbox-gl/dist/mapbox-gl.css");
+      if (cancelled) return;
       mapboxgl.default.accessToken = token;
 
       const lngs = stops.map((s) => s.lng);
@@ -62,7 +65,10 @@ export function TripMap({ stops, className = "h-72 w-full rounded-card overflow-
       });
     });
 
-    return () => { map?.remove(); };
+    return () => {
+      cancelled = true;
+      map?.remove();
+    };
   }, [stops, token]);
 
   if (!token || stops.length === 0) return null;
