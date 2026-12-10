@@ -13,6 +13,7 @@ import { getMyFavoriteIds } from "@/lib/user-data";
 import { getMyTrips } from "@/lib/trip-data";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { AddToTripButton } from "@/components/AddToTripButton";
+import { getCurrentUser } from "@/lib/auth";
 
 type Props = PageProps<"/publicacion/[slug]">;
 
@@ -57,7 +58,12 @@ function renderValue(value: unknown) {
 
 async function Content({ params }: Pick<Props, "params">) {
   const { slug } = await params;
-  const [l, favoriteIds, trips] = await Promise.all([getListingBySlug(slug), getMyFavoriteIds(), getMyTrips()]);
+  const [l, favoriteIds, trips, user] = await Promise.all([
+    getListingBySlug(slug),
+    getMyFavoriteIds(),
+    getMyTrips(),
+    getCurrentUser(),
+  ]);
   if (!l) notFound();
 
   const unit = priceUnitLabel(l.price_unit);
@@ -273,7 +279,12 @@ async function Content({ params }: Pick<Props, "params">) {
             )}
 
             <FavoriteButton listingId={l.id} initialFavorited={favoriteIds.has(l.id)} size="detail" />
-            <AddToTripButton listingId={l.id} trips={trips.map((t) => ({ id: t.id, title: t.title }))} />
+            <AddToTripButton
+              listingId={l.id}
+              trips={trips.map((t) => ({ id: t.id, title: t.title }))}
+              loggedIn={user !== null}
+              returnTo={`/publicacion/${l.slug}`}
+            />
 
             <div className="grid gap-2">
               {p?.whatsapp && (

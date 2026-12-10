@@ -7,6 +7,7 @@ import { registrar } from "@/app/actions/auth";
 export function RegistroForm() {
   const searchParams = useSearchParams();
   const tipo = searchParams.get("tipo") === "prestador" ? "prestador" : "viajero";
+  const next = searchParams.get("next");
   const [error, action, pending] = useActionState(registrar, null);
 
   const inputCls = "rounded-lg border border-border-soft bg-white px-4 py-2.5 text-sm text-navy outline-none focus:border-turquoise focus:ring-2 focus:ring-turquoise/20";
@@ -20,6 +21,7 @@ export function RegistroForm() {
       )}
 
       <input type="hidden" name="tipo" value={tipo} />
+      {next && <input type="hidden" name="next" value={next} />}
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="nombre" className="text-sm font-semibold text-navy">

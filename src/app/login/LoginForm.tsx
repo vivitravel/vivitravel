@@ -1,13 +1,28 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { login } from "@/app/actions/auth";
+import { withNext } from "@/lib/safe-next";
+
+export function RegisterLink() {
+  const next = useSearchParams().get("next");
+  return (
+    <Link href={withNext("/registro", next)} className="font-semibold text-turquoise hover:underline">
+      Registrate gratis
+    </Link>
+  );
+}
 
 export function LoginForm() {
+  const next = useSearchParams().get("next");
   const [error, action, pending] = useActionState(login, null);
 
   return (
     <form action={action} className="flex flex-col gap-4">
+      {next && <input type="hidden" name="next" value={next} />}
+
       {error && (
         <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}

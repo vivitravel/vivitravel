@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LoginForm } from "./LoginForm";
+import { Suspense } from "react";
+import { LoginForm, RegisterLink } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Iniciá sesión" };
 
@@ -14,12 +15,14 @@ export default function LoginPage() {
         </p>
         <p className="mb-8 text-sm text-navy/60">
           ¿No tenés cuenta?{" "}
-          <Link href="/registro" className="font-semibold text-turquoise hover:underline">
-            Registrate gratis
-          </Link>
+          <Suspense>
+            <RegisterLink />
+          </Suspense>
         </p>
 
-        <LoginForm />
+        <Suspense>
+          <LoginForm />
+        </Suspense>
 
         <p className="mt-6 text-center text-xs text-navy/50">
           ¿Olvidaste tu contraseña?{" "}

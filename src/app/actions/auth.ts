@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { safeNext, withNext } from "@/lib/safe-next";
 
 export async function login(prevState: string | null, formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -37,7 +38,8 @@ export async function login(prevState: string | null, formData: FormData) {
   }
 
   revalidatePath("/", "layout");
-  redirect(destino);
+  // Si venía de una página (ej. una ficha), vuelve ahí en vez de ir a su panel
+  redirect(safeNext(formData.get("next")) ?? destino);
 }
 
 export async function registrar(prevState: string | null, formData: FormData) {
@@ -69,7 +71,7 @@ export async function registrar(prevState: string | null, formData: FormData) {
 
   // Si Supabase exige confirmación de email, session es null
   if (!data.session) {
-    redirect("/registro/confirmacion");
+    redirect(withNext("/registro/confirmacion", formData.get("next")));
   }
 
   // Prestador: asignar rol provider de inmediato (service role bypasses trigger uid check)
@@ -79,7 +81,7 @@ export async function registrar(prevState: string | null, formData: FormData) {
   }
 
   revalidatePath("/", "layout");
-  redirect(tipo === "prestador" ? "/prestador/onboarding" : "/");
+  redirect(tipo === "prestador" ? "/prestador/onboarding" : (safeNext(formData.get("next")) ?? "/"));
 }
 
 export async function logout() {

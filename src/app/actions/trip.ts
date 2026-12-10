@@ -57,6 +57,29 @@ export async function addToTrip(tripId: string, listingId: string, day: number) 
   revalidatePath(`/viajero/mi-ruta/${tripId}`);
 }
 
+export type AddToTripResult = { tripId: string } | { error: "login_required" | "failed" };
+
+/**
+ * Para el botón "Agregar a mi ruta": suma la publicación a una ruta (o crea una nueva si
+ * tripId es null). Devuelve el error en vez de lanzarlo, así la ficha no se rompe.
+ */
+export async function addListingToTrip(tripId: string | null, listingId: string): Promise<AddToTripResult> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "login_required" };
+
+  let newTripId: string | null = null;
+  try {
+    const id = tripId ?? (newTripId = await createTrip("Mi ruta"));
+    await addToTrip(id, listingId, 1);
+    return { tripId: id };
+  } catch (error) {
+    console.error("addListingToTrip", error);
+    if (newTripId) await deleteTrip(newTripId); // no dejar una ruta vacía
+    return { error: "failed" };
+  }
+}
+
 export async function removeFromTrip(itemId: string) {
   const { supabase } = await authedClient();
   await supabase.from("trip_items").delete().eq("id", itemId);

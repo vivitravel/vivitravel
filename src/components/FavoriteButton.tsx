@@ -5,6 +5,7 @@ import { useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toggleFavorite } from "@/app/actions/favorites";
 import { trackEvent } from "@/components/tracking";
+import { withNext } from "@/lib/safe-next";
 
 export function FavoriteButton({
   listingId,
@@ -26,7 +27,9 @@ export function FavoriteButton({
       setOptimistic(!favorited);
       const result = await toggleFavorite(listingId);
       if ("error" in result) {
-        if (result.error === "login_required") router.push("/login");
+        if (result.error === "login_required") {
+          router.push(withNext("/login", window.location.pathname + window.location.search));
+        }
       } else if (result.favorited) {
         trackEvent(listingId, "favorite"); // para las estadísticas del prestador y del admin
       }

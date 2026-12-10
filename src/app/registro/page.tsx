@@ -5,13 +5,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { MapPin, Compass } from "lucide-react";
 import { RegistroForm } from "./RegistroForm";
+import { withNext } from "@/lib/safe-next";
 
 export const metadata: Metadata = { title: "Creá tu cuenta" };
 
-type Props = { searchParams: Promise<{ tipo?: string }> };
+type Props = { searchParams: Promise<{ tipo?: string; next?: string }> };
 
 export default async function RegistroPage({ searchParams }: Props) {
-  const { tipo } = await searchParams;
+  const { tipo, next } = await searchParams;
 
   // Sin tipo → página de elección
   if (!tipo) {
@@ -23,7 +24,7 @@ export default async function RegistroPage({ searchParams }: Props) {
           </h1>
           <p className="mb-10 text-center text-sm text-navy/60">
             ¿Ya tenés cuenta?{" "}
-            <Link href="/login" className="font-semibold text-turquoise hover:underline">
+            <Link href={withNext("/login", next)} className="font-semibold text-turquoise hover:underline">
               Iniciá sesión
             </Link>
           </p>
@@ -39,7 +40,7 @@ export default async function RegistroPage({ searchParams }: Props) {
                 Guardá tus destinos favoritos, armá tu ruta y descubrí nuevas propuestas en toda Argentina.
               </p>
               <Link
-                href="/registro?tipo=viajero"
+                href={withNext("/registro?tipo=viajero", next)}
                 className="block rounded-xl border border-turquoise py-3 text-center text-sm font-bold text-turquoise transition-colors hover:bg-turquoise hover:text-white"
               >
                 Registrarme como viajero
@@ -75,7 +76,7 @@ export default async function RegistroPage({ searchParams }: Props) {
     <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-16">
       <div className="w-full max-w-sm">
         <Link
-          href="/registro"
+          href={withNext("/registro", next)}
           className="mb-6 inline-flex items-center gap-1 text-sm text-navy/50 hover:text-navy"
         >
           ← Volver
@@ -95,7 +96,7 @@ export default async function RegistroPage({ searchParams }: Props) {
 
         <p className="mt-4 text-center text-xs text-navy/50">
           ¿Ya tenés cuenta?{" "}
-          <Link href="/login" className="text-turquoise hover:underline">
+          <Link href={withNext("/login", next)} className="text-turquoise hover:underline">
             Iniciá sesión
           </Link>
         </p>
