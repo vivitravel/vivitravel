@@ -5,6 +5,9 @@ import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyProvider } from "@/lib/provider-data";
 import { createClient } from "@/lib/supabase/server";
+import { PaymentHistory } from "@/app/admin/prestadores/[id]/PlanViews";
+import type { SubscriptionRow } from "@/lib/subscription-format";
+import { PaymentOptions, type PayablePlan } from "./PaymentOptions";
 
 export const metadata: Metadata = { title: "Mi plan | Portal del prestador" };
 
@@ -16,21 +19,36 @@ export default async function PlanPage() {
   if (!provider) redirect("/prestador/onboarding");
 
   const supabase = await createClient();
-  const { data: sub } = await supabase
-    .from("subscriptions")
-    .select("status, starts_at, expires_at, plans(name, reference_price_ars, max_listings, max_photos_per_listing, max_videos_per_listing, includes_featured, includes_advisory)")
-    .eq("provider_id", provider.id)
-    .eq("status", "active")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const [{ data: sub }, { data: history }, { data: payable }] = await Promise.all([
+    supabase
+      .from("subscriptions")
+      .select("status, starts_at, expires_at, plan_id, plans(name, reference_price_ars, max_listings, max_photos_per_listing, max_videos_per_listing, includes_featured, includes_advisory)")
+      .eq("provider_id", provider.id)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("subscriptions")
+      // Sin "notes": es la nota interna del administrador
+      .select("id, status, starts_at, expires_at, created_at, amount_ars, paid_at, payment_method, payment_reference, plan_id, plans(name, max_listings, max_photos_per_listing)")
+      .eq("provider_id", provider.id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("plans")
+      .select("id, name, reference_price_ars, max_listings, max_photos_per_listing, payment_url")
+      .eq("active", true)
+      .eq("is_free", false)
+      .order("sort_order"),
+  ]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const plan = (sub as any)?.plans ?? null;
   const expires = sub?.expires_at ? new Date(sub.expires_at).toLocaleDateString("es-AR") : null;
 
   return (
-    <div className="max-w-lg">
+    <div className="max-w-2xl space-y-8">
+      <div>
       <h2 className="mb-5 text-xl font-bold text-navy">Mi plan</h2>
 
       {plan ? (
@@ -76,9 +94,13 @@ export default async function PlanPage() {
       ) : (
         <div className="rounded-card border border-dashed border-border-soft p-10 text-center">
           <p className="mb-4 text-muted">No tenés un plan activo.</p>
-          <p className="text-sm text-muted">Contactate con el equipo de Vivitravels para activar tu plan.</p>
+          <p className="text-sm text-muted">Elegí un plan abajo para volver a publicar.</p>
         </div>
       )}
+      </div>
+
+      <PaymentOptions plans={(payable ?? []) as PayablePlan[]} currentPlanId={sub?.plan_id ?? null} />
+      <PaymentHistory rows={(history ?? []) as unknown as SubscriptionRow[]} />
     </div>
   );
 }

@@ -323,6 +323,7 @@ export async function getListingBySlug(slug: string): Promise<ListingDetail | nu
 export async function getPlans(): Promise<Plan[]> {
   "use cache";
   cacheLife("hours");
+  cacheTag("plans");
 
   const supabase = createPublicClient();
   const { data } = await supabase

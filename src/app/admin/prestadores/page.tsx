@@ -1,6 +1,8 @@
 export const instant = false;
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
+import { expiryInfo, fmtDate, TONE_CLASS } from "@/lib/subscription-format";
 import { requireAdminClient } from "@/lib/admin-guard";
 import { approveProvider } from "@/app/actions/admin";
 
@@ -26,6 +28,7 @@ export default async function PrestadoresPage({ searchParams }: Props) {
   await connection();
   const { aprobados } = await searchParams;
   const providers = await getProviders(aprobados);
+  const now = new Date().getTime();
 
   return (
     <div className="space-y-5">
@@ -85,16 +88,27 @@ export default async function PrestadoresPage({ searchParams }: Props) {
                       <div>
                         <p className="font-semibold text-navy">{activeSub.plans?.name}</p>
                         {activeSub.expires_at && (
-                          <p className="text-xs text-muted">
-                            Vence: {new Date(activeSub.expires_at).toLocaleDateString("es-AR")}
-                          </p>
+                          <>
+                            <p className="whitespace-nowrap text-xs text-muted">Vence: {fmtDate(activeSub.expires_at)}</p>
+                            {expiryInfo(activeSub.expires_at, now).tone !== "ok" && (
+                              <span className={`mt-1 inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${TONE_CLASS[expiryInfo(activeSub.expires_at, now).tone]}`}>
+                                {expiryInfo(activeSub.expires_at, now).label}
+                              </span>
+                            )}
+                          </>
                         )}
                       </div>
                     ) : (
-                      <span className="text-muted">Sin plan activo</span>
+                      <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${TONE_CLASS.bad}`}>Sin plan activo</span>
                     )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="space-x-2 whitespace-nowrap px-4 py-3">
+                    <Link
+                      href={`/admin/prestadores/${p.id}`}
+                      className="inline-block rounded-lg border border-turquoise px-2.5 py-1 text-xs font-semibold text-turquoise hover:bg-turquoise hover:text-white"
+                    >
+                      Plan y pagos
+                    </Link>
                     {!p.approved && (
                       <form action={approveProvider.bind(null, p.id)} className="inline">
                         <button type="submit" className="rounded-lg bg-turquoise px-2.5 py-1 text-xs font-semibold text-white hover:opacity-90">

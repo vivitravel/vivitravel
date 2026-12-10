@@ -237,20 +237,6 @@ export async function approveProvider(providerId: string) {
   revalidatePath("/admin");
 }
 
-export async function activateSubscription(subscriptionId: string, months: number) {
-  await requireAdmin();
-  const supabase = createAdminClient();
-  const expiresAt = new Date();
-  expiresAt.setMonth(expiresAt.getMonth() + months);
-  const { error } = await supabase.from("subscriptions").update({
-    status: "active",
-    starts_at: new Date().toISOString(),
-    expires_at: expiresAt.toISOString(),
-  }).eq("id", subscriptionId);
-  if (error) throw new Error(error.message);
-  revalidatePath("/admin/prestadores");
-}
-
 // ── Destinos ───────────────────────────────────────────────────
 
 export async function upsertDestination(formData: FormData) {
