@@ -47,6 +47,7 @@ function toCard(row: any): ListingCardData {
 export async function getDestinations(featuredOnly = false): Promise<Destination[]> {
   "use cache";
   cacheLife("hours");
+  cacheTag("destinations");
   const db = createPublicClient();
   let query = db.from("destinations").select("*").order("sort_order");
   if (featuredOnly) query = query.eq("featured", true);
@@ -57,6 +58,7 @@ export async function getDestinations(featuredOnly = false): Promise<Destination
 export async function getDestinationBySlug(slug: string): Promise<Destination | null> {
   "use cache";
   cacheLife("hours");
+  cacheTag("destinations");
   const db = createPublicClient();
   const { data } = await db.from("destinations").select("*").eq("slug", slug).maybeSingle();
   return (data as Destination) ?? null;
@@ -154,6 +156,7 @@ export async function getSearchLocations(): Promise<SearchLocations> {
 export async function getCategories(): Promise<Category[]> {
   "use cache";
   cacheLife("hours");
+  cacheTag("categories");
   const db = createPublicClient();
   const { data } = await db.from("categories").select("*").order("sort_order");
   return (data ?? []) as Category[];
