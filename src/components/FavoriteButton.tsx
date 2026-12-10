@@ -4,6 +4,7 @@ import { Heart } from "lucide-react";
 import { useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toggleFavorite } from "@/app/actions/favorites";
+import { trackEvent } from "@/components/tracking";
 
 export function FavoriteButton({
   listingId,
@@ -24,8 +25,10 @@ export function FavoriteButton({
     startTransition(async () => {
       setOptimistic(!favorited);
       const result = await toggleFavorite(listingId);
-      if ("error" in result && result.error === "login_required") {
-        router.push("/login");
+      if ("error" in result) {
+        if (result.error === "login_required") router.push("/login");
+      } else if (result.favorited) {
+        trackEvent(listingId, "favorite"); // para las estadísticas del prestador y del admin
       }
     });
   }

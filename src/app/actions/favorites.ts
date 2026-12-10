@@ -25,7 +25,8 @@ export async function toggleFavorite(listingId: string): Promise<{ favorited: bo
     revalidatePath("/viajero/favoritos");
     return { favorited: false };
   } else {
-    await supabase.from("favorites").insert({ user_id: user.id, listing_id: listingId });
+    const { error } = await supabase.from("favorites").insert({ user_id: user.id, listing_id: listingId });
+    if (error) return { error: "No pudimos guardarlo en favoritos." };
     revalidatePath("/viajero/favoritos");
     return { favorited: true };
   }

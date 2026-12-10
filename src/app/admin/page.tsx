@@ -1,12 +1,15 @@
 export const instant = false;
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireAdminClient } from "@/lib/admin-guard";
+import { createClient } from "@/lib/supabase/server";
+import { MetricsView, type Metrics } from "./MetricsView";
 
 export const metadata: Metadata = { title: "Admin — Vivitravels" };
 
-async function getMetrics() {
+async function getCounts() {
   const supabase = await requireAdminClient();
 
   const [
@@ -30,9 +33,32 @@ async function getMetrics() {
   return { totalListings, inReview, published, paused, totalProviders, pendingProviders, totalUsers };
 }
 
-export default async function AdminDashboard() {
+type SP = Promise<{ dias?: string }>;
+
+export default function AdminDashboard({ searchParams }: { searchParams: SP }) {
+  return (
+    <Suspense fallback={<div className="h-64 animate-pulse rounded-card bg-surface" />}>
+      <Dashboard searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+// Con la sesión del usuario: la función de la base verifica que sea administrador.
+async function ActivityMetrics({ days }: { days: number }) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_metrics", { p_days: days });
+  if (error) {
+    console.error("admin_metrics:", error.message);
+    return <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">No pudimos cargar las métricas. Recargá la página.</p>;
+  }
+  return <MetricsView metrics={data as Metrics} days={days} />;
+}
+
+async function Dashboard({ searchParams }: { searchParams: SP }) {
   await connection();
-  const m = await getMetrics();
+  const m = await getCounts();
+  const requested = Number((await searchParams).dias);
+  const days = [7, 30, 90].includes(requested) ? requested : 30;
 
   const cards = [
     { label: "En revisión", value: m.inReview ?? 0, href: "/admin/publicaciones?status=in_review", urgent: (m.inReview ?? 0) > 0 },
@@ -63,6 +89,8 @@ export default async function AdminDashboard() {
           </li>
         ))}
       </ul>
+
+      <ActivityMetrics days={days} />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Link href="/admin/publicaciones/nueva" className="btn btn-primary text-center">
