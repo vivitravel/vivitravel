@@ -244,12 +244,25 @@ export async function approveProvider(providerId: string) {
 
 // ── Usuarios ───────────────────────────────────────────────────
 
-export async function setUserRole(userId: string, role: string) {
-  await requireAdmin();
+export async function setUserRole(
+  _prev: { ok: boolean; message: string } | null,
+  formData: FormData,
+) {
+  const me = await requireAdmin();
+  const userId = String(formData.get("user_id") ?? "");
+  const role = String(formData.get("role") ?? "");
+  if (userId === me.id) return { ok: false, message: "No podés cambiar tu propio rol." };
+  if (!["traveler", "provider", "admin"].includes(role)) return { ok: false, message: "Rol no válido." };
+
   const supabase = createAdminClient();
   const { error } = await supabase.from("profiles").update({ role }).eq("id", userId);
-  if (error) throw new Error(error.message);
+  if (error) {
+    console.error("setUserRole:", error.message);
+    const known = /Primero reactivá|al menos un administrador/.test(error.message);
+    return { ok: false, message: known ? error.message : "No pudimos cambiar el rol." };
+  }
   revalidatePath("/admin/usuarios");
+  return { ok: true, message: "Rol actualizado." };
 }
 
 // ── Sitio (portada, contacto, redes y datos fiscales) ─────────

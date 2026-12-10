@@ -18,6 +18,9 @@ export async function login(prevState: string | null, formData: FormData) {
     if (error.message.includes("Invalid login credentials")) {
       return "Email o contraseña incorrectos.";
     }
+    if (/banned/i.test(error.message)) {
+      return "Tu cuenta está suspendida. Escribinos si creés que es un error.";
+    }
     return "No pudimos iniciar sesión. Intentá de nuevo.";
   }
 
