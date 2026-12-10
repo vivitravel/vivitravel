@@ -20,7 +20,7 @@ export function ListingCard({
 
   return (
     <article
-      className={`overflow-hidden rounded-card border border-border-soft bg-white shadow-sm transition hover:shadow-md ${
+      className={`w-full overflow-hidden rounded-card border border-border-soft bg-white shadow-sm transition hover:shadow-md ${
         isRow ? "flex flex-col sm:flex-row" : "flex flex-col"
       }`}
     >
@@ -60,7 +60,12 @@ export function ListingCard({
         <p className="flex items-center gap-1 text-sm text-muted">
           <MapPin size={14} aria-hidden /> {listing.locality}, {listing.province}
         </p>
-        <div className="mt-auto flex items-end justify-between pt-2">
+        {/* En la grilla las tarjetas son angostas: precio arriba y botón a todo el ancho. */}
+        <div
+          className={`mt-auto flex flex-col gap-3 border-t border-border-soft pt-3 ${
+            isRow ? "sm:flex-row sm:items-center sm:justify-between" : ""
+          }`}
+        >
           <p className="text-sm">
             {listing.is_editorial ? (
               <span className="text-lg font-bold text-turquoise">Gratuito</span>
@@ -72,7 +77,7 @@ export function ListingCard({
               </>
             )}
           </p>
-          <Link href={`/publicacion/${listing.slug}`} className="btn btn-primary !px-4 !py-2 text-sm">
+          <Link href={`/publicacion/${listing.slug}`} className="btn btn-primary shrink-0 whitespace-nowrap !px-5 !py-2 text-sm">
             Ver más
           </Link>
         </div>

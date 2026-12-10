@@ -7,6 +7,7 @@ import { ListingCard } from "@/components/ListingCard";
 import { SearchForm } from "@/components/SearchForm";
 import { siteAssetUrl } from "@/lib/format";
 import { getCategories, getDestinations, getFeaturedListings, getSiteSettings, getTags } from "@/lib/data";
+import type { ListingCardData } from "@/lib/types";
 import { getMyFavoriteIds } from "@/lib/user-data";
 
 const CATEGORY_ICON: Record<string, typeof Bed> = {
@@ -24,12 +25,12 @@ export default function Home() {
         <Hero />
       </Suspense>
 
-      <Suspense>
-        <Categories />
-        <FeaturedDestinations />
-        <Themes />
-        <Recommended />
-      </Suspense>
+      {/* Datos cacheados: salen en el primer HTML, junto con la portada. Lo único que
+          depende de la sesión (los corazones de favoritos) tiene su propio Suspense. */}
+      <Categories />
+      <FeaturedDestinations />
+      <Themes />
+      <Recommended />
     </>
   );
 }
@@ -133,23 +134,35 @@ async function Themes() {
 }
 
 async function Recommended() {
-  const [listings, favoriteIds] = await Promise.all([getFeaturedListings(8), getMyFavoriteIds()]);
+  const listings = await getFeaturedListings(8);
   return (
     <section className="mx-auto max-w-6xl px-4 pt-14">
       <h2 className="mb-5 text-2xl font-bold">Propuestas recomendadas</h2>
       {listings.length ? (
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {listings.map((l) => (
-            <li key={l.id}>
-              <ListingCard listing={l} isFavorited={favoriteIds.has(l.id)} />
-            </li>
-          ))}
-        </ul>
+        <Suspense fallback={<ListingGrid listings={listings} />}>
+          <ListingGridWithFavorites listings={listings} />
+        </Suspense>
       ) : (
         <p className="rounded-card border border-dashed border-border-soft p-8 text-center text-muted">
           Muy pronto vas a encontrar acá las mejores propuestas de cada destino.
         </p>
       )}
     </section>
+  );
+}
+
+async function ListingGridWithFavorites({ listings }: { listings: ListingCardData[] }) {
+  return <ListingGrid listings={listings} favoriteIds={await getMyFavoriteIds()} />;
+}
+
+function ListingGrid({ listings, favoriteIds }: { listings: ListingCardData[]; favoriteIds?: Set<string> }) {
+  return (
+    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {listings.map((l) => (
+        <li key={l.id} className="flex">
+          <ListingCard listing={l} isFavorited={favoriteIds?.has(l.id)} />
+        </li>
+      ))}
+    </ul>
   );
 }
