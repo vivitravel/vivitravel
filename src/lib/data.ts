@@ -187,6 +187,7 @@ export async function getCategoryAttributes(categorySlug: string): Promise<Attri
 export async function getTags(): Promise<Tag[]> {
   "use cache";
   cacheLife("hours");
+  cacheTag("tags");
   const db = createPublicClient();
   const { data } = await db.from("tags").select("id, name, slug").order("sort_order");
   return (data ?? []) as Tag[];

@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/format";
 import { PublicacionActions } from "./PublicacionActions";
 import { bulkSetListingStatus } from "@/app/actions/admin";
 import { SelectAll } from "./SelectAll";
+import { bulkAddTag } from "@/app/actions/tags";
 
 export const metadata: Metadata = { title: "Publicaciones — Admin" };
 
@@ -39,6 +40,7 @@ export default async function PublicacionesPage({ searchParams }: Props) {
   await connection();
   const { status } = await searchParams;
   const listings = await getListings(status);
+  const { data: tags } = await (await requireAdminClient()).from("tags").select("id, name").order("sort_order");
 
   const tabs = [
     { label: "Todas", value: undefined },
@@ -91,6 +93,17 @@ export default async function PublicacionesPage({ searchParams }: Props) {
         <button name="bulk_status" value="paused" className="rounded-lg border border-border-soft bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-white/70">
           Pausar
         </button>
+        <span className="flex items-center gap-2">
+          <select name="tag_id" aria-label="Eje temático" defaultValue="" className="rounded-lg border border-border-soft bg-white px-2 py-1.5 text-xs text-navy">
+            <option value="">Eje temático…</option>
+            {(tags ?? []).map((t) => (
+              <option key={t.id} value={t.id}>{t.name}</option>
+            ))}
+          </select>
+          <button formAction={bulkAddTag} className="rounded-lg border border-turquoise bg-white px-3 py-1.5 text-xs font-semibold text-turquoise hover:bg-turquoise hover:text-white">
+            Agregar eje
+          </button>
+        </span>
       </form>
 
       {listings.length === 0 ? (

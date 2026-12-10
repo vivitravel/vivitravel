@@ -10,6 +10,7 @@ import { requireAdminClient } from "@/lib/admin-guard";
 import { formatPrice, mediaUrl, priceUnitLabel } from "@/lib/format";
 import { PublicacionActions } from "../PublicacionActions";
 import { ReviewView, type ReviewData } from "./ReviewView";
+import { ListingTagsForm } from "./ListingTagsForm";
 
 export const metadata: Metadata = { title: "Revisar publicación — Admin" };
 
@@ -35,10 +36,12 @@ async function Content({ params }: { params: Params }) {
              categories(name), destinations(name),
              providers(id, business_name, approved, whatsapp, instagram, facebook, website, email, phone),
              listing_media(storage_path, alt_text, is_cover, sort_order),
-             listing_attribute_values(value, attributes(label, sort_order))`)
+             listing_attribute_values(value, attributes(label, sort_order)),
+             listing_tags(tag_id)`)
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
+  const { data: tags } = await supabase.from("tags").select("id, name").order("sort_order");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const l = data as any;
 
@@ -96,6 +99,11 @@ async function Content({ params }: { params: Params }) {
       <ReviewView
         data={review}
         actions={<PublicacionActions listingId={l.id} currentStatus={l.status} featured={l.featured} />}
+      />
+      <ListingTagsForm
+        listingId={l.id}
+        tags={tags ?? []}
+        selected={(l.listing_tags ?? []).map((t: { tag_id: string }) => t.tag_id)}
       />
     </div>
   );
