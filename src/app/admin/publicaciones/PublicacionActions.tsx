@@ -8,10 +8,11 @@ type Props = {
   listingId: string;
   currentStatus: string;
   featured: boolean;
-  slug: string;
+  /** En la lista muestra el botón "Revisar"; en la propia pantalla de revisión no. */
+  showReview?: boolean;
 };
 
-export function PublicacionActions({ listingId, currentStatus, featured, slug }: Props) {
+export function PublicacionActions({ listingId, currentStatus, featured, showReview = false }: Props) {
   const [pending, startTransition] = useTransition();
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
@@ -87,13 +88,14 @@ export function PublicacionActions({ listingId, currentStatus, featured, slug }:
         >
           {featured ? "★ Quitar" : "☆ Destacar"}
         </button>
-        <Link
-          href={`/publicacion/${slug}`}
-          target="_blank"
-          className="rounded-lg border border-border-soft px-2.5 py-1 text-xs text-muted hover:bg-surface"
-        >
-          Ver
-        </Link>
+        {showReview && (
+          <Link
+            href={`/admin/publicaciones/${listingId}`}
+            className="rounded-lg border border-turquoise px-2.5 py-1 text-xs font-semibold text-turquoise hover:bg-turquoise hover:text-white"
+          >
+            Revisar
+          </Link>
+        )}
         <button
           onClick={() => {
             if (confirm("¿Eliminar esta publicación?")) {

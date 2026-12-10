@@ -24,7 +24,11 @@ export async function setListingStatus(
 ) {
   await requireAdmin();
   const supabase = createAdminClient();
-  const { error } = await supabase.from("listings").update({ status }).eq("id", listingId);
+  // El motivo queda guardado; al cambiar a otro estado se limpia
+  const { error } = await supabase
+    .from("listings")
+    .update({ status, rejection_reason: status === "rejected" ? (rejectionReason ?? null) : null })
+    .eq("id", listingId);
   if (error) throw new Error(error.message);
 
   if (status === "published" || status === "rejected") {
@@ -56,6 +60,7 @@ export async function setListingStatus(
   }
 
   revalidatePath("/admin/publicaciones");
+  revalidatePath(`/admin/publicaciones/${listingId}`);
   revalidatePath("/admin");
 }
 

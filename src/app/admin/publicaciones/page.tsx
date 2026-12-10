@@ -129,7 +129,9 @@ export default async function PublicacionesPage({ searchParams }: Props) {
                       />
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-navy">{l.title}</p>
+                      <Link href={`/admin/publicaciones/${l.id}`} className="font-semibold text-navy hover:text-turquoise hover:underline">
+                        {l.title}
+                      </Link>
                       {l.is_editorial && (
                         <span className="text-xs text-turquoise">
                           Editorial gratuita ·{" "}
@@ -159,7 +161,7 @@ export default async function PublicacionesPage({ searchParams }: Props) {
                         listingId={l.id}
                         currentStatus={l.status}
                         featured={l.featured}
-                        slug={l.slug}
+                        showReview
                       />
                     </td>
                   </tr>
