@@ -18,7 +18,7 @@ export async function SiteFooter() {
   ].filter((x) => x.href);
 
   return (
-    <footer className="mt-16 bg-navy text-white">
+    <footer className="mt-16 bg-navy text-white print:hidden">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-4">
           <Logo light />
@@ -107,7 +107,7 @@ export async function WhatsAppFloat() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Escribinos por WhatsApp"
-      className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_24px_-6px_rgba(9,43,77,0.45)] transition hover:scale-105 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+      className="fixed bottom-5 right-5 z-50 flex print:hidden h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_24px_-6px_rgba(9,43,77,0.45)] transition hover:scale-105 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cyan"
     >
       <WhatsApp size={30} aria-hidden />
     </a>

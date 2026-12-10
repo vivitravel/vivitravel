@@ -17,7 +17,7 @@ export async function SiteHeader() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border-soft bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 print:hidden border-b border-border-soft bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 lg:gap-6">
         <Logo height={60} responsive />
 

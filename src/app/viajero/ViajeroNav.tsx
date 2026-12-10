@@ -15,7 +15,7 @@ export function ViajeroNav() {
   return (
     <nav
       aria-label="Mi cuenta"
-      className="-mx-4 flex border-b border-border-soft px-4"
+      className="-mx-4 flex border-b border-border-soft px-4 print:hidden"
     >
       {TABS.map(({ href, label, icon: Icon }) => {
         const active = pathname.startsWith(href);

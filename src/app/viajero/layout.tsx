@@ -13,7 +13,7 @@ export default async function ViajeroLayout({ children }: { children: React.Reac
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <div className="mb-4 flex items-center gap-2">
+      <div className="mb-4 flex items-center gap-2 print:hidden">
         <h1 className="text-2xl font-bold text-navy">Mi cuenta</h1>
         <span className="rounded-full bg-navy/10 px-2.5 py-0.5 text-xs font-bold text-navy/60">
           Viajero

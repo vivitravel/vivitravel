@@ -18,8 +18,11 @@ type Props = {
 export function TripMap({ stops, className = "h-72 w-full rounded-card overflow-hidden" }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+  // Clave por contenido: editar una nota no tiene que recargar el mapa.
+  const key = JSON.stringify(stops);
 
   useEffect(() => {
+    const stops: Stop[] = JSON.parse(key);
     if (!container.current || !token || stops.length === 0) return;
 
     let map: mapboxgl.Map;
@@ -69,7 +72,7 @@ export function TripMap({ stops, className = "h-72 w-full rounded-card overflow-
       cancelled = true;
       map?.remove();
     };
-  }, [stops, token]);
+  }, [key, token]);
 
   if (!token || stops.length === 0) return null;
 

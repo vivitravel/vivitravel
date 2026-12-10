@@ -2,6 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { moveStop, renumber, setStopDay, sortStops } from "@/lib/trip-order";
+
+export type TripEditResult = { error?: string };
+
+const SAVE_FAILED = "No pudimos guardar el cambio. Probá de nuevo.";
 
 async function authedClient() {
   const supabase = await createClient();
@@ -22,11 +27,16 @@ export async function createTrip(title: string): Promise<string> {
   return data.id;
 }
 
-export async function renameTrip(tripId: string, title: string) {
+export async function renameTrip(tripId: string, title: string): Promise<TripEditResult> {
   const { supabase } = await authedClient();
-  await supabase.from("trips").update({ title: title.trim() || "Mi ruta" }).eq("id", tripId);
-  revalidatePath("/viajero/mi-ruta");
-  revalidatePath(`/viajero/mi-ruta/${tripId}`);
+  const { data, error } = await supabase
+    .from("trips")
+    .update({ title: String(title).trim().slice(0, 80) || "Mi ruta" })
+    .eq("id", tripId)
+    .select("id");
+  if (error || !data?.length) return { error: SAVE_FAILED };
+  revalidatePath("/viajero/mi-ruta", "layout");
+  return {};
 }
 
 export async function deleteTrip(tripId: string) {
@@ -71,7 +81,14 @@ export async function addListingToTrip(tripId: string | null, listingId: string)
   let newTripId: string | null = null;
   try {
     const id = tripId ?? (newTripId = await createTrip("Mi ruta"));
-    await addToTrip(id, listingId, 1);
+    // La parada nueva va al final del último día de la ruta.
+    const { data: last } = await supabase
+      .from("trip_items")
+      .select("day")
+      .eq("trip_id", id)
+      .order("day", { ascending: false })
+      .limit(1);
+    await addToTrip(id, listingId, last?.[0]?.day ?? 1);
     return { tripId: id };
   } catch (error) {
     console.error("addListingToTrip", error);
@@ -80,14 +97,95 @@ export async function addListingToTrip(tripId: string | null, listingId: string)
   }
 }
 
-export async function removeFromTrip(itemId: string) {
-  const { supabase } = await authedClient();
-  await supabase.from("trip_items").delete().eq("id", itemId);
+/** La parada cambió o ya no existe: se refresca la pantalla y se avisa. */
+function stale(): TripEditResult {
   revalidatePath("/viajero/mi-ruta", "layout");
+  return { error: "Esa parada ya no está en la ruta. Actualizamos la lista." };
 }
 
-export async function updateTripItem(itemId: string, fields: { time_note?: string; note?: string; day?: number }) {
+const ITEM_COLUMNS = "id, trip_id, listing_id, day, position, time_note, note";
+
+type TripClient = Awaited<ReturnType<typeof createClient>>;
+
+async function tripItems(supabase: TripClient, tripId: string) {
+  const { data, error } = await supabase.from("trip_items").select(ITEM_COLUMNS).eq("trip_id", tripId);
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+/**
+ * Guarda días y posiciones en una sola operación: la restricción única
+ * (ruta, día, posición) se controla al final, así se pueden intercambiar lugares.
+ */
+async function saveOrder(supabase: TripClient, items: Awaited<ReturnType<typeof tripItems>>) {
+  if (!items.length) return;
+  const { error } = await supabase.from("trip_items").upsert(items, { onConflict: "id" });
+  if (error) throw new Error(error.message);
+}
+
+/** Mueve una parada: un lugar arriba o abajo, o a otro día. */
+export async function arrangeTripItem(
+  tripId: string,
+  itemId: string,
+  change: { move: -1 | 1 } | { day: number },
+): Promise<TripEditResult> {
   const { supabase } = await authedClient();
-  await supabase.from("trip_items").update(fields).eq("id", itemId);
+  try {
+    const items = await tripItems(supabase, tripId);
+    if (!items.some((i) => i.id === itemId)) return stale();
+
+    let next;
+    if ("move" in change) {
+      next = moveStop(items, itemId, change.move === -1 ? -1 : 1);
+    } else {
+      const maxDay = Math.max(...items.map((i) => i.day));
+      const day = Math.min(Math.max(Math.trunc(change.day) || 1, 1), maxDay + 1);
+      next = setStopDay(items, itemId, day);
+    }
+    await saveOrder(supabase, next);
+  } catch (error) {
+    console.error("arrangeTripItem", error);
+    return { error: SAVE_FAILED };
+  }
   revalidatePath("/viajero/mi-ruta", "layout");
+  return {};
+}
+
+export async function removeFromTrip(itemId: string): Promise<TripEditResult> {
+  const { supabase } = await authedClient();
+  const { data, error } = await supabase.from("trip_items").delete().eq("id", itemId).select("trip_id");
+  if (error) return { error: SAVE_FAILED };
+  if (!data.length) {
+    // Ya la habían quitado: alcanza con refrescar.
+    revalidatePath("/viajero/mi-ruta", "layout");
+    return {};
+  }
+  try {
+    // Si un día quedó vacío, los siguientes se corren para no dejar huecos.
+    await saveOrder(supabase, renumber(sortStops(await tripItems(supabase, data[0].trip_id))));
+  } catch (orderError) {
+    console.error("removeFromTrip", orderError);
+  }
+  revalidatePath("/viajero/mi-ruta", "layout");
+  return {};
+}
+
+/** Horario y nota de una parada (los dos opcionales). */
+export async function updateTripItem(
+  itemId: string,
+  fields: { time_note: string; note: string },
+): Promise<TripEditResult> {
+  const { supabase } = await authedClient();
+  const { data, error } = await supabase
+    .from("trip_items")
+    .update({
+      time_note: String(fields.time_note).trim().slice(0, 40) || null,
+      note: String(fields.note).trim().slice(0, 500) || null,
+    })
+    .eq("id", itemId)
+    .select("id");
+  if (error) return { error: SAVE_FAILED };
+  if (!data.length) return stale();
+  revalidatePath("/viajero/mi-ruta", "layout");
+  return {};
 }
