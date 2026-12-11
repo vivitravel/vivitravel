@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { inArgentina } from "@/lib/geo";
 import { attributeRows } from "@/lib/attribute-rows";
+import { hasActivePlan } from "@/lib/provider-data";
 
 function generateSlug(title: string): string {
   const base = title
@@ -201,7 +202,8 @@ export async function saveListing(formData: FormData): Promise<SaveListingError 
       .from("listings")
       .update({ status: "in_review" })
       .eq("id", savedListingId)
-      .eq("provider_id", provider.id);
+      .eq("provider_id", provider.id)
+      .neq("status", "published"); // una publicada no se despublica al guardar cambios
     if (error) return partialSave(error.message, id, mediaPaths.length > 0);
   }
 
@@ -209,23 +211,117 @@ export async function saveListing(formData: FormData): Promise<SaveListingError 
   return null;
 }
 
-export async function deleteListing(listingId: string) {
+export type ListingActionResult = { error?: string; message?: string };
+
+async function myProvider() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return;
-
-  const { data: provider } = await supabase
+  if (!user) return null;
+  const { data } = await supabase
     .from("providers")
     .select("id")
     .eq("owner_id", user.id)
     .maybeSingle();
-  if (!provider) return;
+  return data ? { supabase, providerId: data.id as string } : null;
+}
 
-  await supabase
+const STALE = "La publicación cambió. Actualizá la página y probá de nuevo.";
+
+/** Borra la publicación y sus fotos. No se puede deshacer. */
+export async function deleteListing(listingId: string): Promise<ListingActionResult> {
+  const failed = { error: "No pudimos borrar la publicación. Probá de nuevo." };
+  const own = await myProvider();
+  if (!own) return failed;
+  const { supabase, providerId } = own;
+
+  // Las rutas de las fotos se leen antes: las filas se borran junto con la publicación.
+  const { data: media, error: mediaError } = await supabase
+    .from("listing_media")
+    .select("storage_path")
+    .eq("listing_id", listingId);
+  if (mediaError) {
+    console.error("deleteListing media:", mediaError.message);
+    return failed;
+  }
+
+  const { data: deleted, error } = await supabase
     .from("listings")
-    .update({ status: "draft" })
+    .delete()
     .eq("id", listingId)
-    .eq("provider_id", provider.id);
+    .eq("provider_id", providerId)
+    .select("id");
+  if (error || !deleted.length) {
+    console.error("deleteListing:", error?.message ?? "no se borró ninguna fila");
+    return failed;
+  }
 
-  revalidatePath("/prestador");
+  const paths = media.map((m) => m.storage_path as string).filter((path) => path.startsWith(`${providerId}/`));
+  if (paths.length) {
+    // La publicación ya no existe: si esto falla solo quedan archivos sueltos.
+    const { error: storageError } = await supabase.storage.from("listing-media").remove(paths);
+    if (storageError) console.error("deleteListing storage:", storageError.message);
+  }
+
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Saca del sitio una publicación publicada, sin borrarla. */
+export async function pauseListing(listingId: string): Promise<ListingActionResult> {
+  const failed = { error: "No pudimos pausar la publicación. Probá de nuevo." };
+  const own = await myProvider();
+  if (!own) return failed;
+
+  const { data, error } = await own.supabase
+    .from("listings")
+    // paused_by_owner: al renovar el plan no se vuelve a publicar sola.
+    .update({ status: "paused", paused_by_owner: true })
+    .eq("id", listingId)
+    .eq("provider_id", own.providerId)
+    .eq("status", "published")
+    .select("status")
+    .maybeSingle();
+  if (error) {
+    console.error("pauseListing:", error.message);
+    return failed;
+  }
+
+  revalidatePath("/", "layout");
+  if (!data) return { error: STALE };
+  return { message: "Pausada: ya no se ve en el sitio." };
+}
+
+/** Vuelve a publicar una pausada. La base decide si sale directo o pasa antes por revisión. */
+export async function republishListing(listingId: string): Promise<ListingActionResult> {
+  const failed = { error: "No pudimos volver a publicarla. Probá de nuevo." };
+  const own = await myProvider();
+  if (!own) return failed;
+  if (!(await hasActivePlan(own.providerId))) {
+    return { error: "Para volver a publicarla necesitás un plan vigente." };
+  }
+
+  const { data, error } = await own.supabase
+    .from("listings")
+    .update({ status: "published" })
+    .eq("id", listingId)
+    .eq("provider_id", own.providerId)
+    .eq("status", "paused")
+    .select("status")
+    .maybeSingle();
+  if (error) {
+    console.error("republishListing:", error.message);
+    // El límite del plan viene en español desde la base.
+    if (/publicaciones activas/i.test(error.message)) {
+      return { error: `${error.message}. Pausá otra o mejorá tu plan.` };
+    }
+    return failed;
+  }
+
+  revalidatePath("/", "layout");
+  if (!data) return { error: STALE };
+  if (data.status === "published") return { message: "Listo: ya se ve en el sitio." };
+  if (data.status === "in_review") {
+    return { message: "La enviamos a revisión. Se va a ver en el sitio cuando el equipo de Vivitravels la apruebe." };
+  }
+  return failed;
 }

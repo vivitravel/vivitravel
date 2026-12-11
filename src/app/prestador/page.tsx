@@ -3,11 +3,11 @@ export const instant = false;
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { PlusCircle, ExternalLink } from "lucide-react";
+import { PlusCircle } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
-import { getMyProvider, getMyListings } from "@/lib/provider-data";
+import { getMyProvider, getMyListings, hasActivePlan } from "@/lib/provider-data";
 import { formatPrice } from "@/lib/format";
-import { DeleteListingButton } from "./DeleteListingButton";
+import { ListingActions } from "./ListingActions";
 
 export const metadata: Metadata = { title: "Mis publicaciones | Portal del prestador" };
 
@@ -27,7 +27,9 @@ export default async function PrestadorPage() {
   const provider = await getMyProvider();
   if (!provider) redirect(user.rol === "admin" ? "/admin" : "/prestador/onboarding");
 
-  const listings = await getMyListings(provider.id);
+  const [listings, activePlan] = await Promise.all([getMyListings(provider.id), hasActivePlan(provider.id)]);
+  const inReview = listings.some((l) => l.status === "in_review");
+  const onlyDrafts = listings.length > 0 && listings.every((l) => l.status === "draft");
 
   return (
     <div>
@@ -39,9 +41,26 @@ export default async function PrestadorPage() {
         </Link>
       </div>
 
-      {!provider.approved && (
+      {!activePlan && (
+        <div className="mb-5 rounded-xl border border-orange bg-orange/10 px-4 py-3 text-sm text-navy">
+          <p>
+            <strong>No tenés un plan vigente.</strong> Sin plan, tus publicaciones quedan pausadas y no se ven en el sitio.
+          </p>
+          <Link href="/prestador/plan" className="inline-flex min-h-11 items-center font-semibold underline">
+            Ver planes y renovar
+          </Link>
+        </div>
+      )}
+
+      {!provider.approved && inReview && (
         <div className="mb-5 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
           <strong>Tu primera publicación está en revisión.</strong> El equipo de Vivitravels la revisará y te notificará por mail.
+        </div>
+      )}
+
+      {!provider.approved && onlyDrafts && (
+        <div className="mb-5 rounded-xl border border-border-soft bg-surface px-4 py-3 text-sm text-navy">
+          <strong>Todavía no enviaste ninguna publicación a revisión.</strong> Tocá “Editar”, avanzá hasta el último paso y elegí “Enviar para revisión”.
         </div>
       )}
 
@@ -59,26 +78,16 @@ export default async function PrestadorPage() {
             const st = statusLabel[l.status] ?? statusLabel.draft;
             return (
               <li key={l.id} className="rounded-card border border-border-soft bg-white p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${st.cls}`}>{st.text}</span>
-                    {l.category && <span className="text-xs text-muted">{l.category.name}</span>}
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4">
+                  <div className="min-w-0 sm:flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${st.cls}`}>{st.text}</span>
+                      {l.category && <span className="text-xs text-muted">{l.category.name}</span>}
+                    </div>
+                    <p className="mt-1 truncate font-semibold text-navy">{l.title}</p>
+                    <p className="text-sm text-muted">{formatPrice(l.price_from)}</p>
                   </div>
-                  <p className="mt-1 truncate font-semibold text-navy">{l.title}</p>
-                  <p className="text-sm text-muted">{formatPrice(l.price_from)}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {l.status === "published" && (
-                    <Link href={`/publicacion/${l.slug}`} target="_blank" className="rounded-lg p-2 text-turquoise hover:bg-surface" aria-label="Ver publicación">
-                      <ExternalLink size={16} />
-                    </Link>
-                  )}
-                  <Link href={`/prestador/publicaciones/${l.id}/editar`} className="rounded-xl border border-border-soft px-3 py-1.5 text-sm font-semibold text-navy hover:bg-surface">
-                    Editar
-                  </Link>
-                  <DeleteListingButton listingId={l.id} />
-                </div>
+                  <ListingActions id={l.id} slug={l.slug} title={l.title} status={l.status} canRepublish={activePlan} />
                 </div>
                 {l.status === "rejected" && (
                   <div className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">

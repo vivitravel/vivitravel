@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect, RedirectType } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { moveStop, renumber, setStopDay, sortStops } from "@/lib/trip-order";
 
@@ -39,10 +40,17 @@ export async function renameTrip(tripId: string, title: string): Promise<TripEdi
   return {};
 }
 
-export async function deleteTrip(tripId: string) {
+/** Con `leave` vuelve a la lista de rutas (para cuando se borra desde adentro de la ruta). */
+export async function deleteTrip(tripId: string, { leave = false } = {}): Promise<TripEditResult> {
   const { supabase } = await authedClient();
-  await supabase.from("trips").delete().eq("id", tripId);
+  const { data, error } = await supabase.from("trips").delete().eq("id", tripId).select("id");
+  const failed = { error: "No pudimos eliminar la ruta. Probá de nuevo." };
+  if (error) return failed;
   revalidatePath("/viajero/mi-ruta");
+  // Sin filas borradas no hubo error, pero tampoco se eliminó nada.
+  if (!data.length) return failed;
+  if (leave) redirect("/viajero/mi-ruta", RedirectType.replace);
+  return {};
 }
 
 export async function toggleTripPublic(tripId: string, isPublic: boolean) {

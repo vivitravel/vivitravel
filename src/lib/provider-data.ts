@@ -122,6 +122,17 @@ export async function getMyListingById(listingId: string, providerId: string): P
   };
 }
 
+/** Si hay un plan vigente (la misma regla que usa la base para dejar publicar). */
+export async function hasActivePlan(providerId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("provider_has_active_plan", { p_provider: providerId });
+  if (error) {
+    console.error("hasActivePlan:", error.message);
+    return true; // ante la duda no se avisa nada: la base igual controla al publicar
+  }
+  return Boolean(data);
+}
+
 /** Fotos por publicación del plan vigente. Sin plan vigente vale el tope del Gratuito (igual que la base). */
 export async function getMyPhotoLimit(providerId: string): Promise<number> {
   const supabase = await createClient();

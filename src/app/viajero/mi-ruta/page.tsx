@@ -3,10 +3,11 @@ export const instant = false;
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { MapPin, Plus, Trash2 } from "lucide-react";
+import { MapPin, Plus } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyTrips } from "@/lib/trip-data";
-import { createTrip, deleteTrip } from "@/app/actions/trip";
+import { createTrip } from "@/app/actions/trip";
+import { DeleteTripButton } from "./DeleteTripButton";
 
 export const metadata: Metadata = { title: "Mis rutas | Vivitravels" };
 
@@ -44,7 +45,7 @@ export default async function MisRutasPage() {
       ) : (
         <ul className="space-y-3">
           {trips.map((t) => (
-            <li key={t.id} className="flex items-center gap-4 rounded-card border border-border-soft bg-white p-4 hover:shadow-sm transition-shadow">
+            <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card border border-border-soft bg-white p-4 hover:shadow-sm transition-shadow">
               <Link href={`/viajero/mi-ruta/${t.id}`} className="flex-1 min-w-0">
                 <p className="font-semibold text-navy truncate">{t.title}</p>
                 <p className="text-sm text-muted mt-0.5">
@@ -52,15 +53,7 @@ export default async function MisRutasPage() {
                   {t.is_public && <span className="ml-2 rounded-full bg-turquoise/15 px-2 py-0.5 text-xs font-semibold text-turquoise">Pública</span>}
                 </p>
               </Link>
-              <form action={deleteTrip.bind(null, t.id)}>
-                <button
-                  type="submit"
-                  className="rounded-lg p-2 text-muted hover:bg-red-50 hover:text-red-600 transition-colors"
-                  aria-label="Eliminar ruta"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </form>
+              <DeleteTripButton tripId={t.id} title={t.title} className="rounded-lg border-transparent hover:bg-red-50" />
             </li>
           ))}
         </ul>

@@ -36,6 +36,7 @@ type Props = {
   maxPhotos: number;
   initial?: {
     id: string;
+    status: string;
     title: string;
     category_id: string;
     description: string | null;
@@ -101,6 +102,8 @@ function Form({ categories, destinations, providerId, maxPhotos, initial, onRese
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const savedPhotos = initial?.photos ?? [];
+  // Ya está en el sitio: se guarda sin cambiarle el estado.
+  const published = initial?.status === "published";
   const totalPhotos = savedPhotos.length + files.length;
   const freeSlots = Math.max(0, maxPhotos - totalPhotos);
 
@@ -458,6 +461,10 @@ function Form({ categories, destinations, providerId, maxPhotos, initial, onRese
         {step < 3 ? (
           <button type="button" onClick={handleNext} className="btn-secondary rounded-xl px-6 py-2.5 text-sm font-bold">
             Siguiente
+          </button>
+        ) : published ? (
+          <button type="button" onClick={() => handleSubmit("guardar")} disabled={pending} className="btn-secondary rounded-xl px-6 py-2.5 text-sm font-bold disabled:opacity-60">
+            {pending ? "Guardando…" : "Guardar cambios"}
           </button>
         ) : (
           <div className="flex flex-col-reverse gap-3 sm:flex-row">

@@ -6,6 +6,8 @@ import { Heart, Map, LayoutDashboard, ShieldCheck, Store } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 import type { CurrentUser } from "@/lib/auth";
 
+const menuItem = "flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-navy hover:bg-surface";
+
 export function UserMenu({ user }: { user: CurrentUser }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -41,45 +43,25 @@ export function UserMenu({ user }: { user: CurrentUser }) {
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="absolute right-0 z-50 mt-2 w-48 rounded-xl border border-border-soft bg-white p-1 shadow-lg">
-            {user.rol === "viajero" ? (
-              <>
-                <Link
-                  href="/viajero/favoritos"
-                  onClick={() => setOpen(false)}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-navy hover:bg-surface"
-                >
-                  <Heart size={14} /> Mis favoritos
-                </Link>
-                <Link
-                  href="/viajero/mi-ruta"
-                  onClick={() => setOpen(false)}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-navy hover:bg-surface"
-                >
-                  <Map size={14} /> Mi ruta
-                </Link>
-                <Link
-                  href="/prestador/onboarding"
-                  onClick={() => setOpen(false)}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-navy hover:bg-surface"
-                >
-                  <Store size={14} /> Publicá tu negocio
-                </Link>
-              </>
-            ) : user.rol === "admin" ? (
-              <Link
-                href="/admin"
-                onClick={() => setOpen(false)}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-navy hover:bg-surface"
-              >
+            {user.rol === "admin" && (
+              <Link href="/admin" onClick={() => setOpen(false)} className={menuItem}>
                 <ShieldCheck size={14} /> Administración
               </Link>
-            ) : (
-              <Link
-                href="/prestador"
-                onClick={() => setOpen(false)}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-navy hover:bg-surface"
-              >
+            )}
+            {user.rol === "prestador" && (
+              <Link href="/prestador" onClick={() => setOpen(false)} className={menuItem}>
                 <LayoutDashboard size={14} /> Mi panel
+              </Link>
+            )}
+            <Link href="/viajero/favoritos" onClick={() => setOpen(false)} className={menuItem}>
+              <Heart size={14} /> Mis favoritos
+            </Link>
+            <Link href="/viajero/mi-ruta" onClick={() => setOpen(false)} className={menuItem}>
+              <Map size={14} /> Mi ruta
+            </Link>
+            {user.rol === "viajero" && (
+              <Link href="/prestador/onboarding" onClick={() => setOpen(false)} className={menuItem}>
+                <Store size={14} /> Publicá tu negocio
               </Link>
             )}
             <div className="my-1 border-t border-border-soft" />
@@ -87,7 +69,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
               type="button"
               onClick={handleLogout}
               disabled={pending}
-              className="w-full rounded-lg px-3 py-2 text-left text-sm text-navy hover:bg-surface disabled:opacity-60"
+              className="w-full rounded-lg px-3 py-2.5 text-left text-sm text-navy hover:bg-surface disabled:opacity-60"
             >
               {pending ? "Saliendo…" : "Cerrar sesión"}
             </button>

@@ -117,6 +117,22 @@ function accentPattern(value: string) {
     .replace(/[aáàäeéèëiíìïoóòöuúùü]/gi, "_");
 }
 
+// Búsqueda por texto: separa en palabras y arma para cada una una expresión regular que
+// ignora tildes ("rio" encuentra "Río", "cabana" encuentra "cabaña"). Acá no sirve
+// accentPattern: en palabras cortas sus comodines coinciden con casi cualquier cosa.
+// Solo quedan letras y números, así que lo que se escribe no puede alterar el filtro.
+const ACCENT_GROUPS = ["aáàäâ", "eéèëê", "iíìïî", "oóòöô", "uúùüû", "nñ"];
+
+function searchWords(value: string) {
+  const words = value.slice(0, 80).normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  return words.slice(0, 6).map((word) =>
+    Array.from(word, (char) => {
+      const group = ACCENT_GROUPS.find((g) => g.includes(char));
+      return group ? `[${group}]` : char;
+    }).join(""),
+  );
+}
+
 const fold = (v: string) =>
   v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
@@ -237,9 +253,9 @@ export async function searchListings(filters: SearchFilters): Promise<ListingCar
   }
   if (filters.categoria) query = query.eq("categories.slug", filters.categoria);
   if (filters.tema) query = query.eq("listing_tags.tags.slug", filters.tema);
-  if (filters.q) {
-    const term = filters.q.replace(/[%,()]/g, " ").trim();
-    if (term) query = query.or(`title.ilike.%${term}%,locality.ilike.%${term}%`);
+  // Cada palabra tiene que aparecer en el título, la descripción o la localidad.
+  for (const word of searchWords(filters.q ?? "")) {
+    query = query.or(["title", "description", "locality"].map((col) => `${col}.imatch."${word}"`).join(","));
   }
   if (filters.min !== undefined) query = query.gte("price_from", filters.min);
   if (filters.max !== undefined) query = query.lte("price_from", filters.max);

@@ -32,12 +32,9 @@ export default async function OnboardingPage() {
         </p>
       </div>
       {isTraveler && (
-        <div role="note" className="mb-6 rounded-card border border-orange bg-orange/10 p-5 text-sm text-navy">
+        <div role="note" className="mb-6 rounded-card border border-turquoise/30 bg-turquoise/5 p-5 text-sm text-navy">
           <p className="mb-1 font-bold">Tu cuenta va a pasar a ser de prestador</p>
-          <p>
-            Vas a dejar de ver tus favoritos y tus rutas. Si querés conservarlos, usá otro email
-            para la cuenta de tu negocio.
-          </p>
+          <p>Sumás el panel para cargar tus publicaciones. Tus favoritos y tus rutas se conservan.</p>
           <Link href="/viajero/favoritos" className="mt-3 inline-block font-semibold text-turquoise underline">
             Seguir como viajero
           </Link>

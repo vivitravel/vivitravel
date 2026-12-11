@@ -60,6 +60,9 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
     attrs: Object.keys(attrs).length ? attrs : undefined,
   };
   const vista = one(sp.vista) === "galeria" ? "galeria" : "listado";
+  // Next reutiliza la página al cambiar los parámetros y los campos conservan lo que tenían.
+  // Con esta key los formularios se vuelven a crear y muestran siempre lo que dice la URL.
+  const urlKey = JSON.stringify(sp);
 
   const [listings, catAttrs, favoriteIds] = await Promise.all([
     searchListings(filters),
@@ -81,9 +84,21 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
     "w-full rounded-xl border border-border-soft bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan";
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-      <aside className="space-y-4">
-        <form action="/buscar" className="space-y-4 rounded-card border border-border-soft p-4">
+    <div className="grid gap-x-6 gap-y-5 lg:grid-cols-[260px_1fr] lg:grid-rows-[auto_1fr]">
+      <div key={`buscador-${urlKey}`} className="rounded-card bg-surface p-3 lg:col-start-2 lg:row-start-1">
+        <SearchForm
+          compact
+          values={{
+            q: filters.q,
+            provincia: filters.provincia,
+            localidad: filters.localidad,
+            categoria: filters.categoria,
+          }}
+        />
+      </div>
+
+      <aside className="space-y-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <form key={urlKey} action="/buscar" className="space-y-4 rounded-card border border-border-soft p-4">
           {/* Mantiene los filtros que no se editan en este panel */}
           {filters.q && <input type="hidden" name="q" value={filters.q} />}
           {filters.destino && <input type="hidden" name="destino" value={filters.destino} />}
@@ -170,14 +185,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
         </form>
       </aside>
 
-      <section>
-        <div className="mb-5 rounded-card bg-surface p-3">
-          <SearchForm
-            compact
-            values={{ provincia: filters.provincia, localidad: filters.localidad, categoria: filters.categoria }}
-          />
-        </div>
-
+      <section className="lg:col-start-2">
         <div className="mb-4 flex items-center justify-between">
           <p className="text-sm text-muted" aria-live="polite">
             {listings.length} {listings.length === 1 ? "resultado" : "resultados"}

@@ -3,10 +3,11 @@ export const instant = false;
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Link2, MapPin, Trash2 } from "lucide-react";
+import { ArrowLeft, Link2, MapPin } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getTripById } from "@/lib/trip-data";
-import { deleteTrip, toggleTripPublic } from "@/app/actions/trip";
+import { toggleTripPublic } from "@/app/actions/trip";
+import { DeleteTripButton } from "../DeleteTripButton";
 import { mediaUrl } from "@/lib/format";
 import { CopyButton } from "./CopyButton";
 import { PrintButton } from "./PrintButton";
@@ -74,7 +75,7 @@ export default async function TripDetailPage({
             {dayCount > 1 && ` · ${dayCount} días`}
           </p>
         </div>
-        <div className="flex gap-2 print:hidden">
+        <div className="flex flex-wrap gap-2 print:hidden">
           <form action={toggleTripPublic.bind(null, trip.id, !trip.is_public)}>
             <button
               type="submit"
@@ -89,11 +90,7 @@ export default async function TripDetailPage({
             </button>
           </form>
           <PrintButton />
-          <form action={async () => { "use server"; await deleteTrip(id); redirect("/viajero/mi-ruta"); }}>
-            <button type="submit" aria-label="Eliminar ruta" title="Eliminar ruta" className="h-full rounded-xl border border-border-soft px-3 py-2 text-sm text-muted hover:border-red-300 hover:text-red-600 transition-colors">
-              <Trash2 size={15} />
-            </button>
-          </form>
+          <DeleteTripButton tripId={trip.id} title={trip.title} leave className="rounded-xl border-border-soft" />
         </div>
       </div>
 

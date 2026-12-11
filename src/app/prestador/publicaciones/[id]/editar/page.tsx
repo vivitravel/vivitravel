@@ -42,6 +42,7 @@ export default async function EditarPage({ params, searchParams }: Props) {
 
   const initial = {
     id: listing.id,
+    status: listing.status,
     title: listing.title,
     category_id: listing.category_id,
     description: listing.description,

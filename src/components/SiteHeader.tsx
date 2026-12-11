@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Menu } from "lucide-react";
 import { getCategories } from "@/lib/data";
 import { Logo } from "./Logo";
+import { MobileMenu } from "./MobileMenu";
 import { AuthButtons, MobileAuthLinks } from "./AuthButtons";
 
 export async function SiteHeader() {
@@ -34,17 +34,7 @@ export async function SiteHeader() {
             <AuthButtons />
           </Suspense>
 
-          <details className="relative xl:hidden">
-          <summary
-            aria-label="Abrir menú"
-            className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-lg border border-border-soft"
-          >
-            <Menu size={20} />
-          </summary>
-          <nav
-            aria-label="Principal (móvil)"
-            className="absolute right-0 mt-2 flex w-56 flex-col rounded-xl border border-border-soft bg-white p-2 shadow-lg"
-          >
+          <MobileMenu>
             <Suspense>
               <MobileAuthLinks />
             </Suspense>
@@ -53,8 +43,7 @@ export async function SiteHeader() {
                 {l.label}
               </Link>
             ))}
-          </nav>
-        </details>
+          </MobileMenu>
         </div>
       </div>
     </header>

@@ -3,24 +3,39 @@ import { getCategories, getSearchLocations } from "@/lib/data";
 import { LocationSelects } from "./LocationSelects";
 
 const field =
-  "w-full rounded-xl border border-border-soft bg-white px-3 py-2.5 text-sm text-navy focus:outline-none focus:ring-2 focus:ring-cyan";
+  "w-full rounded-xl border border-border-soft bg-white py-2.5 pr-3 text-navy focus:outline-none focus:ring-2 focus:ring-cyan";
+const select = `${field} pl-3 text-sm`;
 
-// Formulario GET: deja los filtros en la URL. Provincia → localidad → categoría.
+// Formulario GET: deja los filtros en la URL. Texto libre y, debajo, provincia → localidad → categoría.
 export async function SearchForm({
   values = {},
   compact = false,
 }: {
-  values?: { provincia?: string; localidad?: string; categoria?: string };
+  values?: { q?: string; provincia?: string; localidad?: string; categoria?: string };
   compact?: boolean;
 }) {
   const [locations, categories] = await Promise.all([getSearchLocations(), getCategories()]);
 
   return (
     <form action="/buscar" className={`grid gap-3 ${compact ? "md:grid-cols-4" : "md:grid-cols-[1fr_1fr_1fr_auto]"}`}>
-      <LocationSelects locations={locations} provincia={values.provincia} localidad={values.localidad} className={field} />
+      <label className="relative col-span-full block">
+        <span className="sr-only">¿Qué estás buscando?</span>
+        <Search size={18} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+        {/* text-base en celular: con letra más chica el iPhone hace zoom al tocar el campo */}
+        <input
+          type="search"
+          name="q"
+          defaultValue={values.q ?? ""}
+          placeholder="¿Qué estás buscando?"
+          maxLength={80}
+          enterKeyHint="search"
+          className={`${field} pl-10 text-base md:text-sm`}
+        />
+      </label>
+      <LocationSelects locations={locations} provincia={values.provincia} localidad={values.localidad} className={select} />
       <label className="block">
         <span className="sr-only">Categoría</span>
-        <select name="categoria" defaultValue={values.categoria ?? ""} className={field}>
+        <select name="categoria" defaultValue={values.categoria ?? ""} className={select}>
           <option value="">Todas las categorías</option>
           {categories.map((c) => (
             <option key={c.id} value={c.slug}>{c.name}</option>
