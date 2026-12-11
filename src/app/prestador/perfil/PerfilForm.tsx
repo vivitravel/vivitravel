@@ -9,7 +9,9 @@ const input =
 const label = "block space-y-1";
 const labelText = "text-sm font-semibold text-navy";
 
-export function PerfilForm({ provider, isOnboarding }: { provider?: Provider; isOnboarding?: boolean }) {
+type Props = { provider?: Provider; isOnboarding?: boolean; submitLabel?: string };
+
+export function PerfilForm({ provider, isOnboarding, submitLabel }: Props) {
   const [error, action, pending] = useActionState(upsertProvider, null);
 
   return (
@@ -73,7 +75,7 @@ export function PerfilForm({ provider, isOnboarding }: { provider?: Provider; is
       </div>
 
       <button type="submit" disabled={pending} className="btn-secondary w-full rounded-xl py-3 text-sm font-bold disabled:opacity-60">
-        {pending ? "Guardando…" : isOnboarding ? "Crear perfil y continuar" : "Guardar cambios"}
+        {pending ? "Guardando…" : (submitLabel ?? (isOnboarding ? "Crear perfil y continuar" : "Guardar cambios"))}
       </button>
     </form>
   );

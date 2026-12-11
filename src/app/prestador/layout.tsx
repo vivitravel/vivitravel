@@ -2,6 +2,7 @@ export const instant = false;
 
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { getMyProvider } from "@/lib/provider-data";
 import { PrestadorNav } from "./PrestadorNav";
 
 export default async function PrestadorLayout({ children }: { children: React.ReactNode }) {
@@ -10,6 +11,8 @@ export default async function PrestadorLayout({ children }: { children: React.Re
   if (!user) redirect("/login");
   // Un viajero puede entrar a darse de alta: cada página redirige a /prestador/onboarding
   // si no tiene negocio. No redirigir desde acá (onboarding usa este layout: sería un bucle).
+  // Sin negocio todavía no es prestador: se muestra solo el alta, sin el portal.
+  if (!(await getMyProvider())) return <>{children}</>;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">

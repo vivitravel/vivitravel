@@ -1,5 +1,6 @@
 export const instant = false;
 
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/auth";
@@ -16,6 +17,9 @@ export default async function OnboardingPage() {
   const provider = await getMyProvider();
   if (provider) redirect("/prestador");
 
+  // Quien se registra como prestador ya lo es; "viajero" es una cuenta que se va a convertir.
+  const isTraveler = user.rol === "viajero";
+
   return (
     <main className="mx-auto max-w-xl px-4 py-12">
       <div className="mb-8 text-center">
@@ -27,7 +31,19 @@ export default async function OnboardingPage() {
           Completá los datos de tu negocio para empezar a publicar en Vivitravels.
         </p>
       </div>
-      <PerfilForm isOnboarding />
+      {isTraveler && (
+        <div role="note" className="mb-6 rounded-card border border-orange bg-orange/10 p-5 text-sm text-navy">
+          <p className="mb-1 font-bold">Tu cuenta va a pasar a ser de prestador</p>
+          <p>
+            Vas a dejar de ver tus favoritos y tus rutas. Si querés conservarlos, usá otro email
+            para la cuenta de tu negocio.
+          </p>
+          <Link href="/viajero/favoritos" className="mt-3 inline-block font-semibold text-turquoise underline">
+            Seguir como viajero
+          </Link>
+        </div>
+      )}
+      <PerfilForm isOnboarding submitLabel={isTraveler ? "Convertir mi cuenta en prestador" : undefined} />
     </main>
   );
 }
