@@ -1,15 +1,19 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { saveListing } from "@/app/actions/provider";
 import { createBrowserClient } from "@supabase/ssr";
 import type { Category, AttributeDef } from "@/lib/types";
 import { LocationPicker } from "@/components/LocationPicker";
 import type { Coords } from "@/lib/geo";
+import { PhotoManager, type SavedPhoto } from "./PhotoManager";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_PHOTO_MB = 8;
 
 const input =
   "w-full rounded-xl border border-border-soft bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-turquoise";
@@ -28,6 +32,8 @@ type Props = {
   categories: Category[];
   destinations: { id: string; name: string; province: string }[];
   providerId: string;
+  /** Fotos por publicación que permite el plan vigente. */
+  maxPhotos: number;
   initial?: {
     id: string;
     title: string;
@@ -43,11 +49,22 @@ type Props = {
     price_unit: string;
     video_url: string | null;
     attrValues: Record<string, unknown>;
-    mediaPaths: string[];
+    photos: SavedPhoto[];
   };
 };
 
-export function PublicacionForm({ categories, destinations, providerId, initial }: Props) {
+// Next conserva el formulario al cambiar de pantalla. Eso sirve si se sale sin guardar,
+// pero después de guardarlo tiene que volver a empezar con los datos frescos.
+export function PublicacionForm(props: Props) {
+  const [version, setVersion] = useState(0);
+  return <Form key={version} {...props} onReset={() => setVersion((v) => v + 1)} />;
+}
+
+function Form({ categories, destinations, providerId, maxPhotos, initial, onReset }: Props & { onReset: () => void }) {
+  const router = useRouter();
+  const sent = useRef(false);
+  const leftAfterSend = useRef(false);
+  const errorBox = useRef<HTMLParagraphElement>(null);
   const [step, setStep] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -82,6 +99,30 @@ export function PublicacionForm({ categories, destinations, providerId, initial 
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const savedPhotos = initial?.photos ?? [];
+  const totalPhotos = savedPhotos.length + files.length;
+  const freeSlots = Math.max(0, maxPhotos - totalPhotos);
+
+  // El reinicio se hace al volver a la pantalla (no al salir), cuando ya llegaron los datos guardados.
+  useEffect(() => {
+    if (leftAfterSend.current) {
+      leftAfterSend.current = false;
+      onReset();
+    }
+    return () => {
+      if (sent.current) {
+        sent.current = false;
+        leftAfterSend.current = true;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // En el celular los botones quedan lejos del aviso: se lo trae a la vista.
+  useEffect(() => {
+    if (error) errorBox.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [error]);
 
   useEffect(() => {
     if (!categoryId) { setCatAttrs([]); return; }
@@ -101,23 +142,41 @@ export function PublicacionForm({ categories, destinations, providerId, initial 
 
   function handleNext() {
     const err = step === 1 ? validateStep1() : null;
-    if (err) { setError(err); return; }
+    if (err) {
+      setError(err);
+      // Si es el mismo aviso de antes no cambia nada en pantalla: hay que volver a mostrarlo.
+      errorBox.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     setError(null);
     setStep((s) => s + 1);
   }
 
   function handleFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const selected = Array.from(e.target.files ?? []).slice(0, 10);
-    setFiles(selected);
-    setPreviews(selected.map((f) => URL.createObjectURL(f)));
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = ""; // permite volver a elegir el mismo archivo
+    const valid = picked.filter((f) => PHOTO_TYPES.includes(f.type) && f.size <= MAX_PHOTO_MB * 1024 * 1024);
+    const accepted = valid.slice(0, freeSlots);
+
+    if (valid.length < picked.length) {
+      setPhotoError(`Algunas fotos no se agregaron: tienen que ser JPG, PNG o WebP de hasta ${MAX_PHOTO_MB} MB.`);
+    } else if (accepted.length < valid.length) {
+      setPhotoError(`Tu plan permite hasta ${maxPhotos} fotos por publicación: agregamos ${accepted.length} de ${valid.length}.`);
+    } else {
+      setPhotoError(null);
+    }
+    setFiles((prev) => [...prev, ...accepted]);
+    setPreviews((prev) => [...prev, ...accepted.map((f) => URL.createObjectURL(f))]);
   }
 
   function removeFile(i: number) {
     setFiles((prev) => prev.filter((_, idx) => idx !== i));
     setPreviews((prev) => prev.filter((_, idx) => idx !== i));
+    setPhotoError(null);
   }
 
   async function handleSubmit(submitAction: "guardar" | "publicar") {
+    if (sent.current) return; // ya se guardó y está cambiando de pantalla
     setError(null);
     startTransition(async () => {
       const uploadedPaths: string[] = [];
@@ -163,9 +222,24 @@ export function PublicacionForm({ categories, destinations, providerId, initial 
         fd.append("media_path", path);
       }
 
-      // Si todo sale bien la acción redirige; si devuelve texto, es un error para mostrar.
-      const result = await saveListing(null, fd);
-      if (result) setError(result);
+      sent.current = true;
+      const result = await saveListing(fd);
+      if (!result) {
+        router.push("/prestador");
+        return;
+      }
+      // Publicación nueva guardada a medias: se sigue en su pantalla de edición.
+      if (result.listingId && !initial) {
+        router.replace(`/prestador/publicaciones/${result.listingId}/editar?aviso=${result.reason}`);
+        return;
+      }
+      sent.current = false;
+      leftAfterSend.current = false;
+      if (result.photosSaved) {
+        setFiles([]);
+        setPreviews([]);
+      }
+      setError(result.error);
     });
   }
 
@@ -198,7 +272,7 @@ export function PublicacionForm({ categories, destinations, providerId, initial 
       </div>
 
       {error && (
-        <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+        <p ref={errorBox} role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
       )}
 
       <div className="rounded-card border border-border-soft bg-white p-6">
@@ -326,34 +400,55 @@ export function PublicacionForm({ categories, destinations, providerId, initial 
         {/* PASO 3 */}
         {step === 3 && (
           <div className="space-y-5">
-            <div>
-              <p className={`${lblTxt} mb-2`}>Fotos (máx. 10)</p>
-              <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border-soft p-6 hover:border-turquoise">
-                <span className="text-2xl">📷</span>
-                <span className="text-sm text-muted">Hacé clic para seleccionar fotos</span>
-                <span className="text-xs text-muted">JPG, PNG o WebP · máx. 8 MB por foto</span>
-                <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={handleFiles} />
-              </label>
-              {previews.length > 0 && (
-                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className={lblTxt}>Fotos</p>
+              <p className="text-sm text-muted">
+                {totalPhotos} de {maxPhotos} que permite tu plan
+              </p>
+            </div>
+
+            {initial && savedPhotos.length > 0 && <PhotoManager listingId={initial.id} photos={savedPhotos} />}
+
+            {previews.length > 0 && (
+              <div>
+                <p className="mb-2 text-xs font-semibold text-navy">Fotos nuevas (se suben al guardar)</p>
+                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {previews.map((src, i) => (
-                    <div key={src} className="relative aspect-square overflow-hidden rounded-lg">
+                    <li key={src} className="relative aspect-square overflow-hidden rounded-lg">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={src} alt="" className="h-full w-full object-cover" />
-                      <button type="button" onClick={() => removeFile(i)} className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-xs text-white">✕</button>
-                      {i === 0 && <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-xs text-white">Portada</span>}
-                    </div>
+                      <button type="button" onClick={() => removeFile(i)} aria-label="Quitar esta foto" className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-xs text-white">✕</button>
+                      {savedPhotos.length === 0 && i === 0 && <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-xs text-white">Portada</span>}
+                    </li>
                   ))}
-                </div>
-              )}
-            </div>
+                </ul>
+              </div>
+            )}
+
+            {freeSlots > 0 ? (
+              <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border-soft p-6 text-center hover:border-turquoise">
+                <span className="text-2xl" aria-hidden>📷</span>
+                <span className="text-sm text-muted">
+                  {totalPhotos ? "Agregar más fotos" : "Hacé clic para seleccionar fotos"}
+                </span>
+                <span className="text-xs text-muted">JPG, PNG o WebP · máx. {MAX_PHOTO_MB} MB por foto</span>
+                <input type="file" multiple accept={PHOTO_TYPES.join(",")} className="sr-only" onChange={handleFiles} />
+              </label>
+            ) : (
+              <p className="rounded-xl bg-surface px-4 py-3 text-sm text-navy">
+                Ya usaste las {maxPhotos} fotos de tu plan. Para agregar otra, borrá una o{" "}
+                <Link href="/prestador/plan" className="font-semibold text-turquoise underline">mejorá tu plan</Link>.
+              </p>
+            )}
+
+            {photoError && <p role="alert" className="text-sm text-red-700">{photoError}</p>}
             {uploadProgress && <p className="text-sm text-muted">{uploadProgress}</p>}
           </div>
         )}
       </div>
 
       {/* Nav de pasos */}
-      <div className="mt-5 flex justify-between gap-3">
+      <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
         {step > 1 ? (
           <button type="button" onClick={() => setStep((s) => s - 1)} className="rounded-xl border border-border-soft px-5 py-2.5 text-sm font-semibold hover:bg-surface">
             Atrás
@@ -365,7 +460,7 @@ export function PublicacionForm({ categories, destinations, providerId, initial 
             Siguiente
           </button>
         ) : (
-          <div className="flex gap-3">
+          <div className="flex flex-col-reverse gap-3 sm:flex-row">
             <button type="button" onClick={() => handleSubmit("guardar")} disabled={pending} className="rounded-xl border border-border-soft px-5 py-2.5 text-sm font-semibold hover:bg-surface disabled:opacity-60">
               {pending ? "Guardando…" : "Guardar borrador"}
             </button>

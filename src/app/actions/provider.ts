@@ -62,25 +62,36 @@ export async function upsertProvider(prevState: string | null, formData: FormDat
   redirect("/prestador");
 }
 
+export type SaveListingError = {
+  error: string;
+  /** Viene cuando los datos ya se guardaron y falló un paso posterior: reintentar tiene que editar, no crear. */
+  listingId?: string;
+  photosSaved?: boolean;
+  reason?: "publicaciones" | "fotos" | "otro";
+};
+
 // La publicación ya se guardó, pero falló un paso posterior (límite del plan, fotos, etc.).
 // Los mensajes de límite de plan vienen en español desde la base y se muestran tal cual.
-function partialSave(message: string) {
+function partialSave(message: string, listingId: string, photosSaved = false): SaveListingError {
   console.error("saveListing:", message);
   const detalle = /plan/i.test(message) ? message : "Hubo un problema al completar la publicación.";
-  return `${detalle} Quedó guardada como borrador: editala desde "Mis publicaciones".`;
+  const reason = /publicaciones activas/i.test(message) ? "publicaciones" : /fotos por/i.test(message) ? "fotos" : "otro";
+  revalidatePath("/", "layout");
+  return { error: `${detalle.replace(/\.$/, "")}. Los datos quedaron guardados.`, listingId, photosSaved, reason };
 }
 
-export async function saveListing(prevState: string | null, formData: FormData) {
+/** Devuelve null si se guardó todo. La navegación la hace el formulario. */
+export async function saveListing(formData: FormData): Promise<SaveListingError | null> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return "No estás autenticado.";
+  if (!user) return { error: "No estás autenticado." };
 
   const { data: provider } = await supabase
     .from("providers")
     .select("id")
     .eq("owner_id", user.id)
     .maybeSingle();
-  if (!provider) return "Primero completá tu perfil de prestador.";
+  if (!provider) return { error: "Primero completá tu perfil de prestador." };
 
   const listingId = String(formData.get("listing_id") ?? "").trim() || null;
   const title = String(formData.get("title") ?? "").trim();
@@ -89,15 +100,15 @@ export async function saveListing(prevState: string | null, formData: FormData) 
   const locality = String(formData.get("locality") ?? "").trim();
   const price_from = Number(formData.get("price_from") ?? 0);
 
-  if (!title) return "El título es obligatorio.";
-  if (!category_id) return "Elegí una categoría.";
-  if (!province || !locality) return "Provincia y localidad son obligatorias.";
-  if (!price_from || price_from < 0) return "El precio es obligatorio.";
+  if (!title) return { error: "El título es obligatorio." };
+  if (!category_id) return { error: "Elegí una categoría." };
+  if (!province || !locality) return { error: "Provincia y localidad son obligatorias." };
+  if (!price_from || price_from < 0) return { error: "El precio es obligatorio." };
 
   const latText = String(formData.get("lat") ?? "");
   const lngText = String(formData.get("lng") ?? "");
   const coords = latText && lngText ? { lat: Number(latText), lng: Number(lngText) } : null;
-  if (coords && !inArgentina(coords)) return "La ubicación del mapa tiene que estar en Argentina.";
+  if (coords && !inArgentina(coords)) return { error: "La ubicación del mapa tiene que estar en Argentina." };
 
   const listingFields = {
     provider_id: provider.id,
@@ -125,7 +136,7 @@ export async function saveListing(prevState: string | null, formData: FormData) 
       .eq("provider_id", provider.id);
     if (error) {
       console.error("saveListing update:", error.message);
-      return "No pudimos guardar la publicación. Intentá de nuevo.";
+      return { error: "No pudimos guardar la publicación. Intentá de nuevo." };
     }
   } else {
     const slug = generateSlug(title);
@@ -136,10 +147,11 @@ export async function saveListing(prevState: string | null, formData: FormData) 
       .single();
     if (error || !newListing) {
       console.error("saveListing insert:", error?.message);
-      return "No pudimos crear la publicación. Intentá de nuevo.";
+      return { error: "No pudimos crear la publicación. Intentá de nuevo." };
     }
-    savedListingId = newListing.id;
+    savedListingId = newListing.id as string;
   }
+  const id = savedListingId!;
 
   // Save attribute values: attr_[key] fields
   const attrEntries: { key: string; value: unknown }[] = [];
@@ -181,22 +193,32 @@ export async function saveListing(prevState: string | null, formData: FormData) 
 
       if (toInsert.length) {
         const { error } = await supabase.from("listing_attribute_values").insert(toInsert);
-        if (error) return partialSave(error.message);
+        if (error) return partialSave(error.message, id);
       }
     }
   }
 
-  // Handle media paths passed from client upload
-  const mediaPaths = formData.getAll("media_path").map(String).filter(Boolean);
+  // Fotos nuevas, ya subidas desde el navegador a la carpeta del prestador.
+  const mediaPaths = formData
+    .getAll("media_path")
+    .map(String)
+    .filter((path) => path.startsWith(`${provider.id}/`));
   if (mediaPaths.length && savedListingId) {
+    // Van al final de las que ya están; solo hay portada nueva si no había ninguna.
+    const { data: current } = await supabase
+      .from("listing_media")
+      .select("sort_order, is_cover")
+      .eq("listing_id", savedListingId);
+    const start = Math.max(-1, ...(current ?? []).map((m) => m.sort_order)) + 1;
+    const hasCover = (current ?? []).some((m) => m.is_cover);
     const mediaRows = mediaPaths.map((storage_path, i) => ({
       listing_id: savedListingId,
       storage_path,
-      sort_order: i,
-      is_cover: i === 0,
+      sort_order: start + i,
+      is_cover: !hasCover && i === 0,
     }));
     const { error } = await supabase.from("listing_media").insert(mediaRows);
-    if (error) return partialSave(error.message);
+    if (error) return partialSave(error.message, id);
   }
 
   // Set status to in_review when submitting
@@ -207,11 +229,11 @@ export async function saveListing(prevState: string | null, formData: FormData) 
       .update({ status: "in_review" })
       .eq("id", savedListingId)
       .eq("provider_id", provider.id);
-    if (error) return partialSave(error.message);
+    if (error) return partialSave(error.message, id, mediaPaths.length > 0);
   }
 
-  revalidatePath("/prestador");
-  redirect("/prestador");
+  revalidatePath("/", "layout");
+  return null;
 }
 
 export async function deleteListing(listingId: string) {

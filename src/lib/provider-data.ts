@@ -82,7 +82,7 @@ export async function getMyListingById(listingId: string, providerId: string): P
   const supabase = await createClient();
   const { data } = await supabase
     .from("listings")
-    .select("id, title, slug, category_id, description, province, locality, destination_id, address, lat, lng, price_from, price_unit, status, video_url, listing_attribute_values(attribute_id, value, attributes(key)), listing_media(id, storage_path, sort_order)")
+    .select("id, title, slug, category_id, description, province, locality, destination_id, address, lat, lng, price_from, price_unit, status, video_url, listing_attribute_values(attribute_id, value, attributes(key)), listing_media(id, storage_path, sort_order, is_cover)")
     .eq("id", listingId)
     .eq("provider_id", providerId)
     .maybeSingle();
@@ -110,6 +110,34 @@ export async function getMyListingById(listingId: string, providerId: string): P
     status: row.status,
     video_url: row.video_url ?? null,
     attrValues,
-    media: (row.listing_media ?? []).sort((a: any, b: any) => a.sort_order - b.sort_order),
+    // La portada primero, igual que en la ficha pública.
+    media: (row.listing_media ?? []).sort(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (a: any, b: any) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order,
+    ),
   };
+}
+
+/** Fotos por publicación del plan vigente. Sin plan vigente vale el tope del Gratuito (igual que la base). */
+export async function getMyPhotoLimit(providerId: string): Promise<number> {
+  const supabase = await createClient();
+  const { data: subs } = await supabase
+    .from("subscriptions")
+    .select("expires_at, plans(reference_price_ars, max_photos_per_listing)")
+    .eq("provider_id", providerId)
+    .eq("status", "active");
+  const now = Date.now();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const current = ((subs ?? []) as any[])
+    .filter((s) => s.plans && (!s.expires_at || new Date(s.expires_at).getTime() > now))
+    .sort((a, b) => Number(b.plans.reference_price_ars ?? 0) - Number(a.plans.reference_price_ars ?? 0))[0];
+  if (current) return current.plans.max_photos_per_listing ?? 0;
+
+  const { data: free } = await supabase
+    .from("plans")
+    .select("max_photos_per_listing")
+    .eq("is_free", true)
+    .limit(1)
+    .maybeSingle();
+  return free?.max_photos_per_listing ?? 0;
 }

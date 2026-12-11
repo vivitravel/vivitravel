@@ -3,24 +3,39 @@ export const instant = false;
 import { redirect, notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/auth";
-import { getMyProvider, getMyListingById } from "@/lib/provider-data";
+import { getMyProvider, getMyListingById, getMyPhotoLimit } from "@/lib/provider-data";
+import { mediaUrl } from "@/lib/format";
 import { getCategories, getDestinations } from "@/lib/data";
 import { PublicacionForm } from "../../PublicacionForm";
 
 export const metadata: Metadata = { title: "Editar publicación | Portal del prestador" };
 
-export default async function EditarPage({ params }: { params: Promise<{ id: string }> }) {
+// Llega acá quien creó una publicación que se guardó a medias.
+const AVISOS: Record<string, string> = {
+  publicaciones: "Guardamos tu publicación como borrador, pero no se envió a revisión: ya usaste todas las publicaciones activas de tu plan.",
+  fotos: "Guardamos tu publicación como borrador, pero las fotos no se guardaron porque superan el límite de tu plan.",
+  otro: "Guardamos tu publicación como borrador, pero algo falló al completarla. Revisala y volvé a enviarla.",
+};
+
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ aviso?: string }>;
+};
+
+export default async function EditarPage({ params, searchParams }: Props) {
   const { id } = await params;
+  const { aviso } = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
   const provider = await getMyProvider();
   if (!provider) redirect("/prestador/onboarding");
 
-  const [listing, categories, destinations] = await Promise.all([
+  const [listing, categories, destinations, maxPhotos] = await Promise.all([
     getMyListingById(id, provider.id),
     getCategories(),
     getDestinations(),
+    getMyPhotoLimit(provider.id),
   ]);
 
   if (!listing) notFound();
@@ -40,13 +55,16 @@ export default async function EditarPage({ params }: { params: Promise<{ id: str
     price_unit: listing.price_unit,
     video_url: listing.video_url ?? null,
     attrValues: listing.attrValues,
-    mediaPaths: listing.media.map((m) => m.storage_path),
+    photos: listing.media.map((m) => ({ id: m.id, url: mediaUrl(m.storage_path)! })),
   };
 
   return (
     <div className="max-w-2xl">
       <h2 className="mb-5 text-xl font-bold text-navy">Editar publicación</h2>
-      <PublicacionForm categories={categories} destinations={destinations} providerId={provider.id} initial={initial} />
+      {aviso && Object.hasOwn(AVISOS, aviso) && (
+        <p role="alert" className="mb-5 rounded-xl border border-orange bg-orange/10 px-4 py-3 text-sm text-navy">{AVISOS[aviso]}</p>
+      )}
+      <PublicacionForm categories={categories} destinations={destinations} providerId={provider.id} maxPhotos={maxPhotos} initial={initial} />
     </div>
   );
 }

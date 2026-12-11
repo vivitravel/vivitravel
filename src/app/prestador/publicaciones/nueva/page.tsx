@@ -3,7 +3,7 @@ export const instant = false;
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/auth";
-import { getMyProvider } from "@/lib/provider-data";
+import { getMyProvider, getMyPhotoLimit } from "@/lib/provider-data";
 import { getCategories, getDestinations } from "@/lib/data";
 import { PublicacionForm } from "../PublicacionForm";
 
@@ -16,12 +16,16 @@ export default async function NuevaPage() {
   const provider = await getMyProvider();
   if (!provider) redirect("/prestador/onboarding");
 
-  const [categories, destinations] = await Promise.all([getCategories(), getDestinations()]);
+  const [categories, destinations, maxPhotos] = await Promise.all([
+    getCategories(),
+    getDestinations(),
+    getMyPhotoLimit(provider.id),
+  ]);
 
   return (
     <div className="max-w-2xl">
       <h2 className="mb-5 text-xl font-bold text-navy">Nueva publicación</h2>
-      <PublicacionForm categories={categories} destinations={destinations} providerId={provider.id} />
+      <PublicacionForm categories={categories} destinations={destinations} providerId={provider.id} maxPhotos={maxPhotos} />
     </div>
   );
 }
