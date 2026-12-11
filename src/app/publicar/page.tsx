@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { Check, MapPin, BarChart2, Bell, Star } from "lucide-react";
 import { getPlans } from "@/lib/data";
+import { ProviderCta } from "@/components/ProviderCta";
 
 export const metadata: Metadata = {
   title: "Publicá tu negocio",
@@ -38,12 +38,11 @@ export default async function PublicarPage() {
         <p className="mx-auto mb-8 max-w-xl text-lg text-white/70">
           Llegá a miles de viajeros que planifican su próximo destino en Argentina. Sin intermediarios: el contacto es directo con vos.
         </p>
-        <Link
-          href="/registro?tipo=prestador"
+        <ProviderCta
           className="inline-block rounded-xl bg-orange px-8 py-3.5 text-base font-bold text-navy hover:opacity-90 transition-opacity"
         >
           Empezar gratis
-        </Link>
+        </ProviderCta>
       </section>
 
       {/* Beneficios */}
@@ -132,8 +131,7 @@ export default async function PublicarPage() {
                       </li>
                     )}
                   </ul>
-                  <Link
-                    href={`/registro?tipo=prestador`}
+                  <ProviderCta
                     className={`block rounded-xl py-2.5 text-center text-sm font-bold transition-opacity hover:opacity-90 ${
                       isPro
                         ? "bg-orange text-navy"
@@ -143,7 +141,7 @@ export default async function PublicarPage() {
                     }`}
                   >
                     {isGratuito ? "Empezar gratis" : "Registrarme"}
-                  </Link>
+                  </ProviderCta>
                 </div>
               );
             })}
@@ -157,12 +155,11 @@ export default async function PublicarPage() {
         <p className="mb-6 text-sm text-muted">
           Podés empezar gratis hoy mismo. No hace falta tarjeta de crédito.
         </p>
-        <Link
-          href="/registro?tipo=prestador"
+        <ProviderCta
           className="inline-block rounded-xl bg-navy px-8 py-3.5 text-base font-bold text-white hover:opacity-90 transition-opacity"
         >
           Crear mi cuenta gratis
-        </Link>
+        </ProviderCta>
       </section>
     </main>
   );

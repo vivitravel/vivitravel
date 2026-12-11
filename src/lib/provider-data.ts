@@ -25,6 +25,7 @@ export type ProviderListing = {
   price_from: number;
   created_at: string;
   category: { name: string; slug: string } | null;
+  rejection_reason: string | null;
 };
 
 export type ProviderListingDetail = {
@@ -42,6 +43,7 @@ export type ProviderListingDetail = {
   price_from: number;
   price_unit: string;
   status: string;
+  rejection_reason: string | null;
   video_url: string | null;
   attrValues: Record<string, unknown>;
   media: { id: string; storage_path: string; sort_order: number }[];
@@ -63,7 +65,7 @@ export async function getMyListings(providerId: string): Promise<ProviderListing
   const supabase = await createClient();
   const { data } = await supabase
     .from("listings")
-    .select("id, slug, title, status, price_from, created_at, categories(name, slug)")
+    .select("id, slug, title, status, rejection_reason, price_from, created_at, categories(name, slug)")
     .eq("provider_id", providerId)
     .order("created_at", { ascending: false });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -75,6 +77,7 @@ export async function getMyListings(providerId: string): Promise<ProviderListing
     price_from: Number(row.price_from),
     created_at: row.created_at,
     category: row.categories ?? null,
+    rejection_reason: row.rejection_reason ?? null,
   }));
 }
 
@@ -82,7 +85,7 @@ export async function getMyListingById(listingId: string, providerId: string): P
   const supabase = await createClient();
   const { data } = await supabase
     .from("listings")
-    .select("id, title, slug, category_id, description, province, locality, destination_id, address, lat, lng, price_from, price_unit, status, video_url, listing_attribute_values(attribute_id, value, attributes(key)), listing_media(id, storage_path, sort_order, is_cover)")
+    .select("id, title, slug, category_id, description, province, locality, destination_id, address, lat, lng, price_from, price_unit, status, rejection_reason, video_url, listing_attribute_values(attribute_id, value, attributes(key)), listing_media(id, storage_path, sort_order, is_cover)")
     .eq("id", listingId)
     .eq("provider_id", providerId)
     .maybeSingle();
@@ -108,6 +111,7 @@ export async function getMyListingById(listingId: string, providerId: string): P
     price_from: Number(row.price_from),
     price_unit: row.price_unit,
     status: row.status,
+    rejection_reason: row.rejection_reason ?? null,
     video_url: row.video_url ?? null,
     attrValues,
     // La portada primero, igual que en la ficha pública.

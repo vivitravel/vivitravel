@@ -64,6 +64,14 @@ export default async function EditarPage({ params, searchParams }: Props) {
       {aviso && Object.hasOwn(AVISOS, aviso) && (
         <p role="alert" className="mb-5 rounded-xl border border-orange bg-orange/10 px-4 py-3 text-sm text-navy">{AVISOS[aviso]}</p>
       )}
+      {listing.status === "rejected" && (
+        <div className="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p className="whitespace-pre-line break-words">
+            <strong>Por qué no se aprobó:</strong> {listing.rejection_reason || "No se indicó un motivo. Escribinos para saber más."}
+          </p>
+          <p className="mt-1">Hacé los cambios y tocá “Enviar para revisión” en el último paso.</p>
+        </div>
+      )}
       <PublicacionForm categories={categories} destinations={destinations} providerId={provider.id} maxPhotos={maxPhotos} initial={initial} />
     </div>
   );

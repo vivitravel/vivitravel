@@ -145,14 +145,12 @@ export default async function PublicacionesPage({ searchParams }: Props) {
                       <Link href={`/admin/publicaciones/${l.id}`} className="font-semibold text-navy hover:text-turquoise hover:underline">
                         {l.title}
                       </Link>
-                      {l.is_editorial && (
-                        <span className="text-xs text-turquoise">
-                          Editorial gratuita ·{" "}
-                          <Link href={`/admin/publicaciones/${l.id}/editar`} className="font-semibold underline">
-                            Editar y fotos
-                          </Link>
-                        </span>
-                      )}
+                      <span className="block text-xs text-turquoise">
+                        {l.is_editorial && "Editorial gratuita · "}
+                        <Link href={`/admin/publicaciones/${l.id}/editar`} className="font-semibold underline">
+                          Editar y fotos
+                        </Link>
+                      </span>
                       {l.featured && (
                         <span className="ml-2 rounded-full bg-orange/15 px-2 py-0.5 text-xs font-semibold text-orange">★ Destacada</span>
                       )}

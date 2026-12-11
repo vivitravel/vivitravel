@@ -41,7 +41,7 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
   return (
     <div className="max-w-3xl space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/admin/publicaciones?status=editorial" className="text-sm text-muted hover:underline">← Publicaciones</Link>
+        <Link href={`/admin/publicaciones/${id}`} className="text-sm text-muted hover:underline">← Volver a la publicación</Link>
         <h2 className="text-xl font-bold text-navy">Editar: {l.title}</h2>
         {l.status === "published" && (
           <Link href={`/publicacion/${l.slug}`} target="_blank" className="text-sm font-semibold text-turquoise hover:underline">
@@ -123,6 +123,9 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
           <div>
             <label className={lbl} htmlFor="status">Estado</label>
             <select id="status" name="status" defaultValue={l.status} className={inp}>
+              {/* Sin estas opciones, guardar una publicación en revisión la publicaría sin querer. */}
+              {l.status === "in_review" && <option value="in_review">En revisión (sin cambios)</option>}
+              {l.status === "rejected" && <option value="rejected">Rechazada (sin cambios)</option>}
               <option value="published">Publicada</option>
               <option value="draft">Borrador</option>
               <option value="paused">Pausada</option>
@@ -131,7 +134,7 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
         </div>
         <div className="flex gap-3 pt-2">
           <button type="submit" className="btn btn-primary">Guardar cambios</button>
-          <Link href="/admin/publicaciones?status=editorial" className="btn btn-ghost">Volver</Link>
+          <Link href={`/admin/publicaciones/${id}`} className="btn btn-ghost">Volver</Link>
         </div>
       </form>
     </div>

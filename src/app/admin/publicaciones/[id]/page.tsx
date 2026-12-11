@@ -92,7 +92,7 @@ async function Content({ params }: { params: Params }) {
           <ArrowLeft size={14} aria-hidden /> Publicaciones
         </Link>
         <div className="flex gap-4 text-sm font-semibold text-turquoise">
-          {l.is_editorial && <Link href={`/admin/publicaciones/${l.id}/editar`} className="hover:underline">Editar y fotos</Link>}
+          <Link href={`/admin/publicaciones/${l.id}/editar`} className="hover:underline">Editar y fotos</Link>
           {l.status === "published" && <Link href={`/publicacion/${l.slug}`} className="hover:underline">Ver en el sitio</Link>}
         </div>
       </div>

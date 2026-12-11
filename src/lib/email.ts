@@ -8,6 +8,9 @@ function getResend() {
 const FROM = process.env.RESEND_FROM ?? "Vivitravels <noreply@vivitravels.com.ar>";
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://vivitravel.vercel.app";
 
+const escapeHtml = (text: string) =>
+  text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
 function baseTemplate(title: string, body: string) {
   return `<!DOCTYPE html>
 <html lang="es">
@@ -96,12 +99,12 @@ export async function sendRejectionEmail({
       Revisamos tu propuesta <strong>${listingTitle}</strong> y por el momento no pudo ser aprobada.
     </p>
     <div style="background:#fef2f2;border-left:4px solid #ef4444;border-radius:8px;padding:16px 20px;margin-bottom:24px;">
-      <p style="margin:0;font-size:14px;color:#b91c1c;line-height:1.7;"><strong>Motivo:</strong> ${reason}</p>
+      <p style="margin:0;font-size:14px;color:#b91c1c;line-height:1.7;"><strong>Motivo:</strong> ${escapeHtml(reason)}</p>
     </div>
     <p style="margin:0 0 24px;font-size:15px;color:#4a5568;line-height:1.7;">
       Podés editar tu publicación, hacer las correcciones necesarias y volver a enviarla para revisión.
     </p>
-    <a href="${SITE}/prestador/publicaciones" style="display:inline-block;background:#092B4D;color:#fff;font-size:14px;font-weight:700;text-decoration:none;padding:12px 28px;border-radius:10px;">
+    <a href="${SITE}/prestador" style="display:inline-block;background:#092B4D;color:#fff;font-size:14px;font-weight:700;text-decoration:none;padding:12px 28px;border-radius:10px;">
       Ir a mis publicaciones
     </a>`;
 

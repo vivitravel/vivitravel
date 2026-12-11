@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Check, X } from "lucide-react";
-import { getPlans } from "@/lib/data";
+import { getPlans, getSiteSettings } from "@/lib/data";
+import { whatsappLink } from "@/lib/format";
+import { ProviderCta } from "@/components/ProviderCta";
 import type { Plan } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -19,20 +21,26 @@ function formatPrice(n: number) {
 }
 
 type Feature =
-  | { type: "numeric"; key: "max_listings" | "max_photos_per_listing" | "max_videos_per_listing"; label: string; unit: string }
+  | { type: "numeric"; key: "max_listings" | "max_photos_per_listing" | "max_videos_per_listing"; label: string; unit: string; plural: string }
   | { type: "boolean"; key: "includes_advisory" | "includes_featured" | "includes_social"; label: string };
 
 const FEATURES: Feature[] = [
-  { type: "numeric",  key: "max_listings",           label: "Publicación",        unit: "publicación"        },
-  { type: "numeric",  key: "max_photos_per_listing", label: "Fotos",              unit: "foto por publicación" },
-  { type: "numeric",  key: "max_videos_per_listing", label: "Videos",             unit: "video por publicación" },
+  { type: "numeric",  key: "max_listings",           label: "Publicación",        unit: "publicación",           plural: "publicaciones" },
+  { type: "numeric",  key: "max_photos_per_listing", label: "Fotos",              unit: "foto por publicación",  plural: "fotos por publicación" },
+  { type: "numeric",  key: "max_videos_per_listing", label: "Videos",             unit: "video por publicación", plural: "videos por publicación" },
   { type: "boolean",  key: "includes_advisory",      label: "Asesoramiento"                           },
   { type: "boolean",  key: "includes_featured",      label: "Destacado en portada"                    },
   { type: "boolean",  key: "includes_social",        label: "Difusión en redes"                       },
 ];
 
 export default async function PlanesPage() {
-  const plans = await getPlans();
+  const [plans, settings] = await Promise.all([getPlans(), getSiteSettings()]);
+  // Se contacta por lo que esté cargado en Admin → Sitio.
+  const contactHref = settings.contact_email
+    ? `mailto:${settings.contact_email}`
+    : settings.whatsapp_number
+      ? whatsappLink(settings.whatsapp_number, "Hola VIVITRAVELS, quiero activar un plan para mi negocio.")
+      : null;
 
   return (
     <main className="min-h-screen bg-surface">
@@ -101,11 +109,7 @@ export default async function PlanesPage() {
                           {active ? (
                             <>
                               <span className="font-semibold">{n}</span>{" "}
-                              {n === 1 ? feature.unit : feature.unit.replace(/^(\w+)/, (w) =>
-                                w === "publicación" ? "publicaciones" :
-                                w === "foto" ? "fotos" :
-                                w === "video" ? "videos" : w
-                              )}
+                              {n === 1 ? feature.unit : feature.plural}
                             </>
                           ) : (
                             `Sin ${feature.unit.split(" ")[0]}s`
@@ -116,8 +120,7 @@ export default async function PlanesPage() {
                   })}
                 </ul>
 
-                <Link
-                  href="/registro"
+                <ProviderCta
                   className={`block rounded-xl py-2.5 text-center text-sm font-bold transition-opacity hover:opacity-90 ${
                     isPopular
                       ? "bg-turquoise text-white"
@@ -127,7 +130,7 @@ export default async function PlanesPage() {
                   }`}
                 >
                   {plan.is_free ? "Registrarme gratis" : "Registrarme"}
-                </Link>
+                </ProviderCta>
               </div>
             );
           })}
@@ -135,11 +138,20 @@ export default async function PlanesPage() {
 
         {/* Fine print */}
         <p className="mt-10 text-center text-sm text-muted">
-          Los precios son de referencia en ARS. Para activar un plan pago,{" "}
-          <a href="mailto:contacto@vivitravels.com.ar" className="text-turquoise underline underline-offset-2">
-            contactate con nuestro equipo
-          </a>
-          .
+          Los precios son de referencia en ARS.
+          {contactHref && (
+            <>
+              {" "}Para activar un plan pago,{" "}
+              <a
+                href={contactHref}
+                {...(contactHref.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                className="text-turquoise underline underline-offset-2"
+              >
+                contactate con nuestro equipo
+              </a>
+              .
+            </>
+          )}
         </p>
       </section>
 

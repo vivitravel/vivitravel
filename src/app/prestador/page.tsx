@@ -58,7 +58,8 @@ export default async function PrestadorPage() {
           {listings.map((l) => {
             const st = statusLabel[l.status] ?? statusLabel.draft;
             return (
-              <li key={l.id} className="flex items-center justify-between gap-4 rounded-card border border-border-soft bg-white p-4">
+              <li key={l.id} className="rounded-card border border-border-soft bg-white p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${st.cls}`}>{st.text}</span>
@@ -78,6 +79,17 @@ export default async function PrestadorPage() {
                   </Link>
                   <DeleteListingButton listingId={l.id} />
                 </div>
+                </div>
+                {l.status === "rejected" && (
+                  <div className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <p className="whitespace-pre-line break-words">
+                      <strong>Por qué no se aprobó:</strong> {l.rejection_reason || "No se indicó un motivo. Escribinos para saber más."}
+                    </p>
+                    <Link href={`/prestador/publicaciones/${l.id}/editar`} className="mt-1 inline-block font-semibold underline">
+                      Corregir y volver a enviar
+                    </Link>
+                  </div>
+                )}
               </li>
             );
           })}

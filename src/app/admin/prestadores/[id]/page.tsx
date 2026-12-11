@@ -44,7 +44,7 @@ async function Content({ params }: { params: Params }) {
       .select("id, name, reference_price_ars, is_free, trial_days, max_listings, max_photos_per_listing")
       .eq("active", true)
       .order("sort_order"),
-    supabase.from("listings").select("status").eq("provider_id", id),
+    supabase.from("listings").select("status, needs_review").eq("provider_id", id),
   ]);
   if (!provider) notFound();
 
@@ -52,7 +52,8 @@ async function Content({ params }: { params: Params }) {
   const current = rows.find((s) => s.status === "active") ?? null;
   const planOptions = (plans ?? []) as PlanOption[];
   const activeListings = (listings ?? []).filter((l) => l.status === "published" || l.status === "in_review").length;
-  const pausedListings = (listings ?? []).filter((l) => l.status === "paused").length;
+  // Las que pausó el admin no se reactivan solas al renovar el plan.
+  const pausedListings = (listings ?? []).filter((l) => l.status === "paused" && !l.needs_review).length;
   const defaultPlan =
     planOptions.find((p) => p.id === current?.plan_id && !p.is_free) ?? planOptions.find((p) => !p.is_free) ?? planOptions[0];
 

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Heart, Map, LayoutDashboard, ShieldCheck } from "lucide-react";
+import { Heart, Map, LayoutDashboard, ShieldCheck, Store } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 import type { CurrentUser } from "@/lib/auth";
 
@@ -56,6 +56,13 @@ export function UserMenu({ user }: { user: CurrentUser }) {
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-navy hover:bg-surface"
                 >
                   <Map size={14} /> Mi ruta
+                </Link>
+                <Link
+                  href="/prestador/onboarding"
+                  onClick={() => setOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-navy hover:bg-surface"
+                >
+                  <Store size={14} /> Publicá tu negocio
                 </Link>
               </>
             ) : user.rol === "admin" ? (

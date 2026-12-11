@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { inArgentina } from "@/lib/geo";
+import { attributeRows } from "@/lib/attribute-rows";
 
 function generateSlug(title: string): string {
   const base = title
@@ -153,49 +154,21 @@ export async function saveListing(formData: FormData): Promise<SaveListingError 
   }
   const id = savedListingId!;
 
-  // Save attribute values: attr_[key] fields
-  const attrEntries: { key: string; value: unknown }[] = [];
-  for (const [k, v] of formData.entries()) {
-    if (!k.startsWith("attr_")) continue;
-    const key = k.slice(5);
-    const existing = attrEntries.find((e) => e.key === key);
-    if (existing) {
-      existing.value = Array.isArray(existing.value)
-        ? [...(existing.value as string[]), String(v)]
-        : [String(existing.value), String(v)];
-    } else {
-      attrEntries.push({ key, value: String(v) });
-    }
-  }
+  // Detalles de la categoría (campos attr_[clave]). La misma clave ("tipo", "servicios") existe en
+  // varias categorías, así que se buscan solo las de la elegida, y se reemplaza todo lo anterior.
+  const { data: attrDefs, error: attrError } = await supabase
+    .from("attributes")
+    .select("id, key, options")
+    .eq("category_id", category_id);
+  if (attrError) return partialSave(attrError.message, id);
 
-  if (attrEntries.length && savedListingId) {
-    // Get attribute ids for these keys
-    const { data: attrDefs } = await supabase
-      .from("attributes")
-      .select("id, key")
-      .in("key", attrEntries.map((e) => e.key));
+  const { error: clearError } = await supabase.from("listing_attribute_values").delete().eq("listing_id", id);
+  if (clearError) return partialSave(clearError.message, id);
 
-    if (attrDefs?.length) {
-      // Delete old values and re-insert
-      await supabase
-        .from("listing_attribute_values")
-        .delete()
-        .eq("listing_id", savedListingId)
-        .in("attribute_id", attrDefs.map((a) => a.id));
-
-      const toInsert = attrEntries
-        .map((entry) => {
-          const def = attrDefs.find((a) => a.key === entry.key);
-          if (!def) return null;
-          return { listing_id: savedListingId, attribute_id: def.id, value: entry.value };
-        })
-        .filter((x): x is { listing_id: string; attribute_id: string; value: unknown } => x !== null);
-
-      if (toInsert.length) {
-        const { error } = await supabase.from("listing_attribute_values").insert(toInsert);
-        if (error) return partialSave(error.message, id);
-      }
-    }
+  const toInsert = attributeRows(formData, attrDefs ?? []).map((row) => ({ ...row, listing_id: id }));
+  if (toInsert.length) {
+    const { error } = await supabase.from("listing_attribute_values").insert(toInsert);
+    if (error) return partialSave(error.message, id);
   }
 
   // Fotos nuevas, ya subidas desde el navegador a la carpeta del prestador.

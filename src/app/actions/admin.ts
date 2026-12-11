@@ -17,6 +17,37 @@ async function requireAdmin() {
 
 // ── Publicaciones ──────────────────────────────────────────────
 
+// Avisa al prestador que su publicación se aprobó o se rechazó. Si el mail falla, no frena nada.
+async function notifyProvider(
+  supabase: ReturnType<typeof createAdminClient>,
+  listingId: string,
+  status: string,
+  rejectionReason?: string,
+) {
+  if (status !== "published" && status !== "rejected") return;
+  const { data: listing } = await supabase
+    .from("listings")
+    .select("title, slug, providers(email, owner_id)")
+    .eq("id", listingId)
+    .maybeSingle();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const provider = listing ? (listing as any).providers : null;
+  // El mail de contacto del perfil es opcional: si no está, va al de la cuenta.
+  let email: string | null = provider?.email ?? null;
+  if (!email && provider?.owner_id) {
+    const { data: owner } = await supabase.auth.admin.getUserById(provider.owner_id);
+    email = owner.user?.email ?? null;
+  }
+  if (!listing || !email) return;
+
+  if (status === "published") {
+    await sendApprovalEmail({ to: email, listingTitle: listing.title, listingSlug: listing.slug }).catch(console.error);
+  } else if (rejectionReason) {
+    await sendRejectionEmail({ to: email, listingTitle: listing.title, reason: rejectionReason }).catch(console.error);
+  }
+}
+
 export async function setListingStatus(
   listingId: string,
   status: string,
@@ -27,37 +58,16 @@ export async function setListingStatus(
   // El motivo queda guardado; al cambiar a otro estado se limpia
   const { error } = await supabase
     .from("listings")
-    .update({ status, rejection_reason: status === "rejected" ? (rejectionReason ?? null) : null })
+    .update({
+      status,
+      rejection_reason: status === "rejected" ? (rejectionReason ?? null) : null,
+      // Pausada por el admin: el prestador no puede volver a publicarla sin revisión.
+      ...(status === "paused" ? { needs_review: true } : {}),
+    })
     .eq("id", listingId);
   if (error) throw new Error(error.message);
 
-  if (status === "published" || status === "rejected") {
-    const { data: listing } = await supabase
-      .from("listings")
-      .select("title, slug, providers(email, business_name)")
-      .eq("id", listingId)
-      .maybeSingle();
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const provider = listing ? (listing as any).providers : null;
-    const email: string | null = provider?.email ?? null;
-
-    if (listing && email) {
-      if (status === "published") {
-        await sendApprovalEmail({
-          to: email,
-          listingTitle: listing.title,
-          listingSlug: listing.slug,
-        }).catch(console.error);
-      } else if (status === "rejected" && rejectionReason) {
-        await sendRejectionEmail({
-          to: email,
-          listingTitle: listing.title,
-          reason: rejectionReason,
-        }).catch(console.error);
-      }
-    }
-  }
+  await notifyProvider(supabase, listingId, status, rejectionReason);
 
   revalidatePath("/admin/publicaciones");
   revalidatePath(`/admin/publicaciones/${listingId}`);
@@ -152,8 +162,30 @@ export async function updateListing(listingId: string, formData: FormData) {
   const priceUnit = formData.get("price_unit");
   if (priceUnit !== null) fields.price_unit = priceUnit || null;
 
+  const { data: current } = await supabase
+    .from("listings")
+    .select("status, category_id")
+    .eq("id", listingId)
+    .maybeSingle();
+  const statusChanged = typeof fields.status === "string" && fields.status !== current?.status;
+  if (statusChanged) {
+    fields.rejection_reason = null;
+    if (fields.status === "paused") fields.needs_review = true;
+  }
+
   const { error } = await supabase.from("listings").update(fields).eq("id", listingId);
   if (error) throw new Error(error.message);
+
+  // Al cambiar de categoría se van los detalles de la anterior ("Tipo de alojamiento" en un bar).
+  if (categoryId && current && categoryId !== current.category_id) {
+    const { data: own } = await supabase.from("attributes").select("id").eq("category_id", String(categoryId));
+    let stale = supabase.from("listing_attribute_values").delete().eq("listing_id", listingId);
+    if (own?.length) stale = stale.not("attribute_id", "in", `(${own.map((a) => a.id).join(",")})`);
+    const { error: staleError } = await stale;
+    if (staleError) throw new Error(staleError.message);
+  }
+
+  if (statusChanged) await notifyProvider(supabase, listingId, String(fields.status));
   revalidatePath("/admin/publicaciones");
   redirect(`/admin/publicaciones/${listingId}/editar?guardado=1`);
 }
@@ -166,7 +198,10 @@ export async function bulkSetListingStatus(formData: FormData) {
   const back = String(formData.get("back") ?? "/admin/publicaciones");
   if (ids.length && ["published", "draft", "paused"].includes(status)) {
     const supabase = createAdminClient();
-    const { error } = await supabase.from("listings").update({ status }).in("id", ids);
+    const { error } = await supabase
+      .from("listings")
+      .update({ status, ...(status === "paused" ? { needs_review: true } : {}) })
+      .in("id", ids);
     if (error) throw new Error(error.message);
   }
   revalidatePath("/admin/publicaciones");
