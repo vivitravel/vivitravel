@@ -45,11 +45,11 @@ export default async function PlanesPage() {
   return (
     <main className="min-h-screen bg-surface">
       {/* Hero */}
-      <section className="bg-navy py-16 text-center">
+      <section className="bg-navy px-4 py-16 text-center">
         <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-turquoise">Para prestadores</p>
-        <h1 className="mb-4 text-4xl font-bold text-white">Publicá tu negocio en Vivitravels</h1>
+        <h1 className="mb-4 text-4xl font-bold text-white">{settings.planes_title}</h1>
         <p className="mx-auto max-w-xl text-lg text-white/70">
-          Llegá a viajeros de toda la Argentina. Elegí el plan que se adapta a tu negocio.
+          {settings.planes_subtitle}
         </p>
       </section>
 
@@ -138,7 +138,7 @@ export default async function PlanesPage() {
 
         {/* Fine print */}
         <p className="mt-10 text-center text-sm text-muted">
-          Los precios son de referencia en ARS.
+          {settings.planes_fine_print}
           {contactHref && (
             <>
               {" "}Para activar un plan pago,{" "}

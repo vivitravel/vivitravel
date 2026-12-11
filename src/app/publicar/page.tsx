@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Check, MapPin, BarChart2, Bell, Star } from "lucide-react";
-import { getPlans } from "@/lib/data";
+import { getPlans, getSiteSettings } from "@/lib/data";
 import { ProviderCta } from "@/components/ProviderCta";
 
 export const metadata: Metadata = {
@@ -9,11 +9,11 @@ export const metadata: Metadata = {
 };
 
 const BENEFICIOS = [
-  { icon: MapPin,    texto: "Tu negocio visible en todo el país" },
-  { icon: Star,      texto: "Ficha completa con fotos, mapa y contacto directo" },
-  { icon: BarChart2, texto: "Estadísticas de vistas, clics y guardados" },
-  { icon: Bell,      texto: "Recibís consultas directo por WhatsApp o mail" },
-];
+  { icon: MapPin,    key: "publicar_benefit_1" },
+  { icon: Star,      key: "publicar_benefit_2" },
+  { icon: BarChart2, key: "publicar_benefit_3" },
+  { icon: Bell,      key: "publicar_benefit_4" },
+] as const;
 
 function formatPrice(n: number) {
   if (n === 0) return "Gratis";
@@ -25,18 +25,18 @@ function formatPrice(n: number) {
 }
 
 export default async function PublicarPage() {
-  const planes = await getPlans();
+  const [planes, settings] = await Promise.all([getPlans(), getSiteSettings()]);
 
   return (
     <main>
       {/* Hero */}
       <section className="bg-navy px-4 py-20 text-center text-white">
         <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-turquoise">Para prestadores</p>
-        <h1 className="mb-4 text-4xl font-extrabold leading-tight sm:text-5xl">
-          Publicá tu negocio<br className="hidden sm:block" /> en Vivitravels
+        <h1 className="mb-4 text-4xl font-extrabold leading-tight sm:whitespace-pre-line sm:text-5xl">
+          {settings.publicar_title}
         </h1>
         <p className="mx-auto mb-8 max-w-xl text-lg text-white/70">
-          Llegá a miles de viajeros que planifican su próximo destino en Argentina. Sin intermediarios: el contacto es directo con vos.
+          {settings.publicar_subtitle}
         </p>
         <ProviderCta
           className="inline-block rounded-xl bg-orange px-8 py-3.5 text-base font-bold text-navy hover:opacity-90 transition-opacity"
@@ -48,14 +48,14 @@ export default async function PublicarPage() {
       {/* Beneficios */}
       <section className="bg-surface px-4 py-16">
         <div className="mx-auto max-w-4xl">
-          <h2 className="mb-10 text-center text-2xl font-bold text-navy">¿Por qué publicar en Vivitravels?</h2>
+          <h2 className="mb-10 text-center text-2xl font-bold text-navy">{settings.publicar_benefits_title}</h2>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            {BENEFICIOS.map(({ icon: Icon, texto }) => (
-              <div key={texto} className="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm">
+            {BENEFICIOS.map(({ icon: Icon, key }) => (
+              <div key={key} className="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-turquoise/10 text-turquoise">
                   <Icon size={20} />
                 </div>
-                <p className="pt-1.5 font-semibold text-navy">{texto}</p>
+                <p className="pt-1.5 font-semibold text-navy">{settings[key]}</p>
               </div>
             ))}
           </div>
@@ -65,8 +65,8 @@ export default async function PublicarPage() {
       {/* Planes */}
       <section className="px-4 py-16">
         <div className="mx-auto max-w-5xl">
-          <h2 className="mb-2 text-center text-2xl font-bold text-navy">Elegí tu plan</h2>
-          <p className="mb-10 text-center text-sm text-muted">Precios mensuales. Empezá gratis, sin tarjeta.</p>
+          <h2 className="mb-2 text-center text-2xl font-bold text-navy">{settings.publicar_plans_title}</h2>
+          <p className="mb-10 text-center text-sm text-muted">{settings.publicar_plans_subtitle}</p>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {planes.map((plan) => {
               const isGratuito = plan.is_free;
@@ -151,9 +151,9 @@ export default async function PublicarPage() {
 
       {/* CTA final */}
       <section className="bg-turquoise/10 px-4 py-16 text-center">
-        <h2 className="mb-3 text-2xl font-bold text-navy">¿Tenés dudas?</h2>
+        <h2 className="mb-3 text-2xl font-bold text-navy">{settings.publicar_cta_title}</h2>
         <p className="mb-6 text-sm text-muted">
-          Podés empezar gratis hoy mismo. No hace falta tarjeta de crédito.
+          {settings.publicar_cta_text}
         </p>
         <ProviderCta
           className="inline-block rounded-xl bg-navy px-8 py-3.5 text-base font-bold text-white hover:opacity-90 transition-opacity"

@@ -88,13 +88,13 @@ async function Categories() {
 }
 
 async function FeaturedDestinations() {
-  const destinations = await getDestinations(true);
+  const [destinations, settings] = await Promise.all([getDestinations(true), getSiteSettings()]);
   return (
     <section className="mx-auto max-w-6xl px-4 pt-14">
-      <div className="mb-5 flex items-end justify-between">
+      <div className="mb-5 flex items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold">Destinos destacados</h2>
-          <p className="text-muted">Lugares increíbles para tu próxima aventura.</p>
+          <h2 className="text-2xl font-bold">{settings.home_destinations_title}</h2>
+          <p className="text-muted">{settings.home_destinations_subtitle}</p>
         </div>
         <Link href="/destinos" className="text-sm font-semibold text-turquoise hover:underline">
           Ver todos los destinos
@@ -112,11 +112,11 @@ async function FeaturedDestinations() {
 }
 
 async function Themes() {
-  const tags = await getTags();
+  const [tags, settings] = await Promise.all([getTags(), getSiteSettings()]);
   return (
     <section className="mx-auto max-w-6xl px-4 pt-14">
-      <h2 className="text-2xl font-bold">Experiencias para cada viajero</h2>
-      <p className="mb-4 text-muted">Elegí cómo querés vivir tu viaje.</p>
+      <h2 className="text-2xl font-bold">{settings.home_themes_title}</h2>
+      <p className="mb-4 text-muted">{settings.home_themes_subtitle}</p>
       <ul className="flex flex-wrap gap-3">
         {tags.map((t) => (
           <li key={t.id}>
@@ -134,10 +134,10 @@ async function Themes() {
 }
 
 async function Recommended() {
-  const listings = await getFeaturedListings(8);
+  const [listings, settings] = await Promise.all([getFeaturedListings(8), getSiteSettings()]);
   return (
     <section className="mx-auto max-w-6xl px-4 pt-14">
-      <h2 className="mb-5 text-2xl font-bold">Propuestas recomendadas</h2>
+      <h2 className="mb-5 text-2xl font-bold">{settings.home_recommended_title}</h2>
       {listings.length ? (
         <Suspense fallback={<ListingGrid listings={listings} />}>
           <ListingGridWithFavorites listings={listings} />

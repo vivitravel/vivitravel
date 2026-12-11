@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendApprovalEmail, sendRejectionEmail } from "@/lib/email";
+import { SITE_TEXT_DEFAULTS } from "@/lib/types";
 
 async function requireAdmin() {
   const supabase = await createClient();
@@ -18,13 +19,14 @@ async function requireAdmin() {
 // ── Publicaciones ──────────────────────────────────────────────
 
 // Avisa al prestador que su publicación se aprobó o se rechazó. Si el mail falla, no frena nada.
+// Devuelve si el mail salió.
 async function notifyProvider(
   supabase: ReturnType<typeof createAdminClient>,
   listingId: string,
   status: string,
   rejectionReason?: string,
 ) {
-  if (status !== "published" && status !== "rejected") return;
+  if (status !== "published" && status !== "rejected") return false;
   const { data: listing } = await supabase
     .from("listings")
     .select("title, slug, providers(email, owner_id)")
@@ -39,56 +41,140 @@ async function notifyProvider(
     const { data: owner } = await supabase.auth.admin.getUserById(provider.owner_id);
     email = owner.user?.email ?? null;
   }
-  if (!listing || !email) return;
+  if (!listing || !email) return false;
 
+  let send;
   if (status === "published") {
-    await sendApprovalEmail({ to: email, listingTitle: listing.title, listingSlug: listing.slug }).catch(console.error);
+    send = sendApprovalEmail({ to: email, listingTitle: listing.title, listingSlug: listing.slug });
   } else if (rejectionReason) {
-    await sendRejectionEmail({ to: email, listingTitle: listing.title, reason: rejectionReason }).catch(console.error);
+    send = sendRejectionEmail({ to: email, listingTitle: listing.title, reason: rejectionReason });
+  } else {
+    return false;
+  }
+  try {
+    const { error } = await send;
+    if (error) console.error("notifyProvider:", error.message);
+    return !error;
+  } catch (e) {
+    console.error("notifyProvider:", e);
+    return false;
   }
 }
 
+/** `warning`: salió bien pero el admin tiene que hacer algo. */
+type ListingResult = { ok: boolean; message: string; warning?: boolean };
+
+const STATUS_NAME: Record<string, string> = {
+  draft: "como borrador",
+  in_review: "en revisión",
+  published: "publicada",
+  paused: "pausada",
+  rejected: "rechazada",
+};
+
 export async function setListingStatus(
   listingId: string,
-  status: string,
+  status: "published" | "paused" | "rejected",
   rejectionReason?: string,
-) {
+): Promise<ListingResult> {
   await requireAdmin();
   const supabase = createAdminClient();
+  const failed = { ok: false, message: "No pudimos hacer el cambio. Probá de nuevo." };
+  if (!["published", "paused", "rejected"].includes(status)) return failed;
+  const reason = rejectionReason?.trim();
+  if (status === "rejected" && !reason) return { ok: false, message: "Escribí el motivo del rechazo." };
+
+  const { data: current, error: readError } = await supabase
+    .from("listings")
+    .select("is_editorial, providers(owner_id)")
+    .eq("id", listingId)
+    .maybeSingle();
+  if (readError || !current) {
+    console.error("setListingStatus:", readError?.message ?? "no existe la publicación");
+    return failed;
+  }
+  if (status === "rejected" && current.is_editorial) {
+    return { ok: false, message: "Las publicaciones gratuitas no se rechazan: podés pausarla o eliminarla." };
+  }
+
+  // La base deja pausado lo de una cuenta suspendida: mejor avisar antes de tocar nada.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const ownerId = (current as any).providers?.owner_id;
+  if (status === "published" && ownerId) {
+    const { data: owner } = await supabase.from("profiles").select("suspended_at").eq("id", ownerId).maybeSingle();
+    if (owner?.suspended_at) {
+      return { ok: false, message: "No se puede publicar porque la cuenta del prestador está suspendida. Reactivala desde Usuarios." };
+    }
+  }
+
   // El motivo queda guardado; al cambiar a otro estado se limpia
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("listings")
     .update({
       status,
-      rejection_reason: status === "rejected" ? (rejectionReason ?? null) : null,
+      rejection_reason: status === "rejected" ? reason : null,
       // Pausada por el admin: el prestador no puede volver a publicarla sin revisión.
       ...(status === "paused" ? { needs_review: true } : {}),
     })
-    .eq("id", listingId);
-  if (error) throw new Error(error.message);
+    .eq("id", listingId)
+    // La base puede cambiar el estado: se informa el que quedó.
+    .select("status")
+    .maybeSingle();
+  if (error || !updated) {
+    console.error("setListingStatus:", error?.message ?? "no se actualizó ninguna fila");
+    return failed;
+  }
 
-  await notifyProvider(supabase, listingId, status, rejectionReason);
+  revalidatePath("/", "layout");
+  if (updated.status !== status) {
+    return { ok: false, message: `No se pudo: la publicación quedó ${STATUS_NAME[updated.status] ?? updated.status}.` };
+  }
 
-  revalidatePath("/admin/publicaciones");
-  revalidatePath(`/admin/publicaciones/${listingId}`);
-  revalidatePath("/admin");
+  if (status === "paused") return { ok: true, message: "Pausada: ya no se ve en el sitio." };
+
+  const done = status === "published" ? "Listo: ya se ve en el sitio." : "Rechazada: no se ve en el sitio.";
+  if (current.is_editorial || !ownerId) return { ok: true, message: done };
+  const mailed = await notifyProvider(supabase, listingId, status, reason);
+  return {
+    ok: true,
+    warning: !mailed,
+    message: `${done} ${mailed ? "Le avisamos al prestador por mail." : "No pudimos mandarle el mail al prestador: avisale vos."}`,
+  };
 }
 
-export async function setListingFeatured(listingId: string, featured: boolean) {
+export async function setListingFeatured(listingId: string, featured: boolean): Promise<ListingResult> {
   await requireAdmin();
   const supabase = createAdminClient();
-  const { error } = await supabase.from("listings").update({ featured }).eq("id", listingId);
-  if (error) throw new Error(error.message);
-  revalidatePath("/admin/publicaciones");
+  const { data, error } = await supabase
+    .from("listings")
+    .update({ featured })
+    .eq("id", listingId)
+    .select("featured")
+    .maybeSingle();
+  if (error || !data) {
+    console.error("setListingFeatured:", error?.message ?? "no se actualizó ninguna fila");
+    return { ok: false, message: "No pudimos cambiar el destacado. Probá de nuevo." };
+  }
+  revalidatePath("/", "layout");
+  // Las publicaciones de una cuenta suspendida no se pueden destacar.
+  if (data.featured !== featured) {
+    return { ok: false, message: "No se pudo destacar: la cuenta del prestador está suspendida." };
+  }
+  return { ok: true, message: featured ? "Marcada como destacada." : "Ya no está destacada." };
 }
 
-export async function deleteListingAdmin(listingId: string) {
+/** Con `goToList` vuelve a la lista: la pantalla de la publicación borrada ya no existe. */
+export async function deleteListingAdmin(listingId: string, goToList = false): Promise<ListingResult> {
   await requireAdmin();
   const supabase = createAdminClient();
   const { error } = await supabase.from("listings").delete().eq("id", listingId);
-  if (error) throw new Error(error.message);
-  revalidatePath("/admin/publicaciones");
-  revalidatePath("/admin");
+  if (error) {
+    console.error("deleteListingAdmin:", error.message);
+    return { ok: false, message: "No pudimos eliminar la publicación. Probá de nuevo." };
+  }
+  revalidatePath("/", "layout");
+  if (goToList) redirect("/admin/publicaciones");
+  return { ok: true, message: "Publicación eliminada." };
 }
 
 export async function createEditorialListing(formData: FormData) {
@@ -300,11 +386,10 @@ export async function setUserRole(
   return { ok: true, message: "Rol actualizado." };
 }
 
-// ── Sitio (portada, contacto, redes y datos fiscales) ─────────
+// ── Sitio (textos, contacto, redes y datos fiscales) ──────────
 
+// Además de estas, se guardan los textos de SITE_TEXT_DEFAULTS.
 const SITE_KEYS = [
-  "hero_title",
-  "hero_subtitle",
   "contact_email",
   "whatsapp_number",
   "instagram_url",
@@ -321,7 +406,9 @@ const SITE_KEYS = [
 export async function updateSiteSettings(formData: FormData) {
   await requireAdmin();
   const supabase = createAdminClient();
-  const rows = SITE_KEYS.map((key) => {
+  // Solo se guarda lo que vino en el formulario: un campo ausente no pisa lo que ya está.
+  const keys = [...SITE_KEYS, ...Object.keys(SITE_TEXT_DEFAULTS)].filter((key) => formData.has(key));
+  const rows = keys.map((key) => {
     let value = String(formData.get(key) ?? "").trim();
     if (key === "whatsapp_number") value = value.replace(/\D/g, "");
     return { key, value };

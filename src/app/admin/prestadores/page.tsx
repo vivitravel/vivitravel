@@ -5,44 +5,84 @@ import { connection } from "next/server";
 import { expiryInfo, fmtDate, TONE_CLASS } from "@/lib/subscription-format";
 import { requireAdminClient } from "@/lib/admin-guard";
 import { approveProvider } from "@/app/actions/admin";
+import { SearchBar } from "../SearchBar";
+import { fetchAll, listHref, matches, searchQuery } from "../search";
+import { getAccountEmails } from "./account-emails";
+import { ContactList, ListingLinks, type ProviderContact, type ProviderListing } from "./ProviderData";
 
 export const metadata: Metadata = { title: "Prestadores — Admin" };
 
-async function getProviders(aprobados?: string) {
+const PATH = "/admin/prestadores";
+const LISTINGS_SHOWN = 3;
+
+type ProviderRow = ProviderContact & {
+  id: string;
+  owner_id: string;
+  business_name: string;
+  description: string | null;
+  province: string | null;
+  locality: string | null;
+  approved: boolean;
+  created_at: string;
+  profiles: { full_name: string | null } | null;
+  subscriptions: { status: string; expires_at: string | null; plans: { name: string } | null }[];
+  listings: ProviderListing[];
+};
+
+async function getProviders(aprobados: string | undefined, q: string) {
   const supabase = await requireAdminClient();
-  let q = supabase
-    .from("providers")
-    .select(`id, business_name, province, locality, approved, created_at,
-             profiles!inner(full_name, role),
-             subscriptions(id, status, starts_at, expires_at, plans(name))`)
-    .order("created_at", { ascending: false });
-  if (aprobados === "false") q = q.eq("approved", false);
-  if (aprobados === "true") q = q.eq("approved", true);
-  const { data } = await q;
-  return data ?? [];
+  const [rows, emails] = await Promise.all([
+    fetchAll((from, to) => {
+      let query = supabase
+        .from("providers")
+        .select(`id, owner_id, business_name, description, province, locality, approved, created_at,
+                 phone, whatsapp, email, website, instagram, facebook,
+                 profiles!inner(full_name),
+                 subscriptions(status, expires_at, plans(name)),
+                 listings(id, title, status, address, locality)`)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to);
+      if (aprobados === "false") query = query.eq("approved", false);
+      if (aprobados === "true") query = query.eq("approved", true);
+      return query;
+    }),
+    getAccountEmails(supabase),
+  ]);
+
+  const providers = (rows as unknown as ProviderRow[]).map((p) => ({ ...p, accountEmail: emails.get(p.owner_id) ?? null }));
+  if (!q) return providers;
+  return providers.filter((p) =>
+    matches(q, [p.business_name, p.profiles?.full_name, p.email, p.accountEmail], [p.phone, p.whatsapp]),
+  );
 }
 
-type Props = { searchParams: Promise<{ aprobados?: string }> };
+type Props = { searchParams: Promise<{ aprobados?: string; q?: string }> };
 
 export default async function PrestadoresPage({ searchParams }: Props) {
   await connection();
-  const { aprobados } = await searchParams;
-  const providers = await getProviders(aprobados);
+  const params = await searchParams;
+  const { aprobados } = params;
+  const q = searchQuery(params.q);
+  const providers = await getProviders(aprobados, q);
   const now = new Date().getTime();
+  const count = providers.length;
 
   return (
     <div className="space-y-5">
       <h2 className="text-xl font-bold text-navy">Prestadores</h2>
 
-      <div className="flex gap-2">
+      <SearchBar path={PATH} q={q} params={{ aprobados }} placeholder="Buscar por negocio, mail o teléfono" />
+
+      <div className="flex flex-wrap gap-2">
         {[
           { label: "Todos", v: undefined },
           { label: "Pendientes de aprobación", v: "false" },
           { label: "Aprobados", v: "true" },
         ].map((t) => (
-          <a
+          <Link
             key={t.label}
-            href={t.v ? `/admin/prestadores?aprobados=${t.v}` : "/admin/prestadores"}
+            href={listHref(PATH, { aprobados: t.v, q })}
             className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
               aprobados === t.v
                 ? "bg-navy text-white"
@@ -50,84 +90,104 @@ export default async function PrestadoresPage({ searchParams }: Props) {
             }`}
           >
             {t.label}
-          </a>
+          </Link>
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-card border border-border-soft">
-        <table className="w-full text-sm">
-          <thead className="bg-surface text-xs font-semibold uppercase tracking-wide text-muted">
-            <tr>
-              <th className="px-4 py-3 text-left">Prestador</th>
-              <th className="px-4 py-3 text-left">Localidad</th>
-              <th className="px-4 py-3 text-left">Aprobado</th>
-              <th className="px-4 py-3 text-left">Plan activo</th>
-              <th className="px-4 py-3 text-left">Acciones</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border-soft">
-            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-            {providers.map((p: any) => {
-              const activeSub = (p.subscriptions ?? []).find((s: any) => s.status === "active");
-              return (
-                <tr key={p.id} className="hover:bg-surface/50">
-                  <td className="px-4 py-3">
-                    <p className="font-semibold text-navy">{p.business_name}</p>
-                    <p className="text-xs text-muted">{p.profiles?.full_name ?? "—"}</p>
-                  </td>
-                  <td className="px-4 py-3 text-muted">{p.locality}, {p.province}</td>
-                  <td className="px-4 py-3">
+      <p role="status" className="text-sm text-muted">
+        {count} {count === 1 ? "prestador" : "prestadores"}
+        {q && ` para “${q}”`}
+      </p>
+
+      {count === 0 ? (
+        <div className="rounded-card border border-dashed border-border-soft p-10 text-center text-muted">
+          <p className="break-words">
+            {q ? `No encontramos ningún prestador para “${q}”${aprobados ? " con este filtro" : ""}.` : "No hay prestadores con este filtro."}
+          </p>
+          {q && aprobados && (
+            <Link href={listHref(PATH, { q })} className="mt-2 inline-block text-sm font-semibold text-turquoise hover:underline">
+              Buscar en todos
+            </Link>
+          )}
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {providers.map((p) => {
+            const activeSub = p.subscriptions.find((s) => s.status === "active");
+            const expiry = activeSub?.expires_at ? expiryInfo(activeSub.expires_at, now) : null;
+            const place = [p.locality, p.province].filter(Boolean).join(", ");
+            const hidden = p.listings.length - LISTINGS_SHOWN;
+            return (
+              <li key={p.id} className="space-y-3 rounded-card border border-border-soft bg-white p-4">
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2 font-bold text-navy">
+                    <Link href={`${PATH}/${p.id}`} className="break-words hover:text-turquoise hover:underline">
+                      {p.business_name}
+                    </Link>
                     {p.approved ? (
                       <span className="rounded-full bg-turquoise/15 px-2 py-0.5 text-xs font-semibold text-turquoise">Aprobado</span>
                     ) : (
                       <span className="rounded-full bg-orange/15 px-2 py-0.5 text-xs font-semibold text-orange">Pendiente</span>
                     )}
-                  </td>
-                  <td className="px-4 py-3 text-sm">
+                  </p>
+                  <p className="text-xs text-muted">
+                    {[p.profiles?.full_name, place, `Alta: ${fmtDate(p.created_at)}`].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
+
+                {p.description ? (
+                  <p className="line-clamp-3 whitespace-pre-line break-words text-sm text-navy">{p.description}</p>
+                ) : (
+                  <p className="text-sm text-muted">Sin descripción.</p>
+                )}
+
+                <ContactList provider={p} accountEmail={p.accountEmail} />
+
+                <div>
+                  <p className="mb-1 text-xs text-muted">Publicaciones ({p.listings.length})</p>
+                  <ListingLinks listings={p.listings.slice(0, LISTINGS_SHOWN)} />
+                  {hidden > 0 && (
+                    <Link href={`${PATH}/${p.id}`} className="mt-1 inline-block text-xs font-semibold text-turquoise hover:underline">
+                      Ver {hidden} más
+                    </Link>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-soft pt-3">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
                     {activeSub ? (
-                      <div>
-                        <p className="font-semibold text-navy">{activeSub.plans?.name}</p>
-                        {activeSub.expires_at && (
-                          <>
-                            <p className="whitespace-nowrap text-xs text-muted">Vence: {fmtDate(activeSub.expires_at)}</p>
-                            {expiryInfo(activeSub.expires_at, now).tone !== "ok" && (
-                              <span className={`mt-1 inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${TONE_CLASS[expiryInfo(activeSub.expires_at, now).tone]}`}>
-                                {expiryInfo(activeSub.expires_at, now).label}
-                              </span>
-                            )}
-                          </>
+                      <>
+                        <span className="font-semibold text-navy">Plan {activeSub.plans?.name}</span>
+                        {activeSub.expires_at && <span className="text-xs text-muted">Vence: {fmtDate(activeSub.expires_at)}</span>}
+                        {expiry && expiry.tone !== "ok" && (
+                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TONE_CLASS[expiry.tone]}`}>{expiry.label}</span>
                         )}
-                      </div>
+                      </>
                     ) : (
-                      <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${TONE_CLASS.bad}`}>Sin plan activo</span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TONE_CLASS.bad}`}>Sin plan activo</span>
                     )}
-                  </td>
-                  <td className="space-x-2 whitespace-nowrap px-4 py-3">
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
                     <Link
-                      href={`/admin/prestadores/${p.id}`}
-                      className="inline-block rounded-lg border border-turquoise px-2.5 py-1 text-xs font-semibold text-turquoise hover:bg-turquoise hover:text-white"
+                      href={`${PATH}/${p.id}`}
+                      className="inline-block rounded-lg border border-turquoise px-3 py-1.5 text-xs font-semibold text-turquoise hover:bg-turquoise hover:text-white"
                     >
-                      Plan y pagos
+                      Ver datos y plan
                     </Link>
                     {!p.approved && (
-                      <form action={approveProvider.bind(null, p.id)} className="inline">
-                        <button type="submit" className="rounded-lg bg-turquoise px-2.5 py-1 text-xs font-semibold text-white hover:opacity-90">
+                      <form action={approveProvider.bind(null, p.id)}>
+                        <button type="submit" className="rounded-lg bg-turquoise px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
                           Aprobar
                         </button>
                       </form>
                     )}
-                  </td>
-                </tr>
-              );
-            })}
-            {providers.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-muted">No hay prestadores con este filtro.</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

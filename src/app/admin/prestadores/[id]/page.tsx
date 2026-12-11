@@ -7,11 +7,13 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { ArrowLeft } from "lucide-react";
 import { requireAdminClient } from "@/lib/admin-guard";
-import type { SubscriptionRow } from "@/lib/subscription-format";
+import { approveProvider } from "@/app/actions/admin";
+import { fmtDate, type SubscriptionRow } from "@/lib/subscription-format";
 import { CurrentPlan, PaymentHistory } from "./PlanViews";
 import { AssignPlanForm, EndPlanForm, type PlanOption } from "./PlanForms";
+import { ContactList, ListingLinks } from "../ProviderData";
 
-export const metadata: Metadata = { title: "Plan y pagos — Admin" };
+export const metadata: Metadata = { title: "Prestador — Admin" };
 
 type Params = Promise<{ id: string }>;
 
@@ -31,7 +33,7 @@ async function Content({ params }: { params: Params }) {
   const [{ data: provider }, { data: subs }, { data: plans }, { data: listings }] = await Promise.all([
     supabase
       .from("providers")
-      .select("id, business_name, province, locality, email, whatsapp, approved")
+      .select("id, owner_id, business_name, description, province, locality, phone, whatsapp, email, website, instagram, facebook, approved, created_at, profiles(full_name)")
       .eq("id", id)
       .maybeSingle(),
     supabase
@@ -44,9 +46,16 @@ async function Content({ params }: { params: Params }) {
       .select("id, name, reference_price_ars, is_free, trial_days, max_listings, max_photos_per_listing")
       .eq("active", true)
       .order("sort_order"),
-    supabase.from("listings").select("status, needs_review, paused_by_owner").eq("provider_id", id),
+    supabase
+      .from("listings")
+      .select("id, title, status, address, locality, needs_review, paused_by_owner")
+      .eq("provider_id", id)
+      .order("created_at", { ascending: false }),
   ]);
   if (!provider) notFound();
+  // El mail de la cuenta está en Auth: se lee solo en el servidor, ya verificado que es el admin.
+  const { data: owner } = await supabase.auth.admin.getUserById(provider.owner_id);
+  const ownerName = (provider.profiles as unknown as { full_name: string | null } | null)?.full_name;
 
   const rows = (subs ?? []) as unknown as SubscriptionRow[];
   const current = rows.find((s) => s.status === "active") ?? null;
@@ -66,13 +75,48 @@ async function Content({ params }: { params: Params }) {
         <Link href="/admin/prestadores" className="inline-flex items-center gap-1 text-sm font-semibold text-turquoise hover:underline">
           <ArrowLeft size={14} aria-hidden /> Prestadores
         </Link>
-        <h2 className="mt-2 text-xl font-bold text-navy">{provider.business_name}</h2>
-        <p className="text-sm text-muted">
-          {[provider.locality, provider.province].filter(Boolean).join(", ")}
-          {provider.email && ` · ${provider.email}`}
-          {provider.whatsapp && ` · ${provider.whatsapp}`}
-        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h2 className="break-words text-xl font-bold text-navy">{provider.business_name}</h2>
+          {provider.approved ? (
+            <span className="rounded-full bg-turquoise/15 px-3 py-1 text-xs font-semibold text-turquoise">Aprobado</span>
+          ) : (
+            <>
+              <span className="rounded-full bg-orange/15 px-3 py-1 text-xs font-semibold text-orange">Pendiente de aprobación</span>
+              <form action={approveProvider.bind(null, provider.id)}>
+                <button type="submit" className="rounded-lg bg-turquoise px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90">
+                  Aprobar
+                </button>
+              </form>
+            </>
+          )}
+        </div>
       </div>
+
+      <section className="space-y-4 rounded-card border border-border-soft bg-white p-5">
+        <h3 className="font-bold text-navy">Datos del prestador</h3>
+        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          {[
+            ["Titular de la cuenta", ownerName || "Sin nombre"],
+            ["Fecha de alta", fmtDate(provider.created_at)],
+            ["Ubicación", [provider.locality, provider.province].filter(Boolean).join(", ") || "Sin cargar"],
+          ].map(([term, value]) => (
+            <div key={term} className="min-w-0">
+              <dt className="text-xs text-muted">{term}</dt>
+              <dd className="break-words font-semibold text-navy">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div>
+          <p className="text-xs text-muted">Descripción</p>
+          <p className="whitespace-pre-line break-words text-sm text-navy">{provider.description || "Sin descripción."}</p>
+        </div>
+        <ContactList provider={provider} accountEmail={owner.user?.email ?? null} />
+      </section>
+
+      <section className="space-y-3 rounded-card border border-border-soft bg-white p-5">
+        <h3 className="font-bold text-navy">Publicaciones ({listings?.length ?? 0})</h3>
+        <ListingLinks listings={listings ?? []} />
+      </section>
 
       <CurrentPlan current={current} now={now.getTime()} activeListings={activeListings} pausedListings={pausedListings} />
 

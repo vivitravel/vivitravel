@@ -91,3 +91,36 @@ export type SearchFilters = {
   orden?: "recomendados" | "precio_asc" | "precio_desc";
   attrs?: Record<string, string | string[]>;
 };
+
+// Textos de la web que se pueden cambiar desde Admin → Sitio (claves de site_settings).
+// Si la clave está vacía o no existe, se muestra el texto de acá.
+export const SITE_TEXT_DEFAULTS = {
+  hero_title: "Descubrí. Explorá. Viví.",
+  hero_subtitle:
+    "Todos los destinos, en un solo lugar. Encontrá propuestas de toda la Argentina y contactá directo con los prestadores.",
+  home_destinations_title: "Destinos destacados",
+  home_destinations_subtitle: "Lugares increíbles para tu próxima aventura.",
+  home_themes_title: "Experiencias para cada viajero",
+  home_themes_subtitle: "Elegí cómo querés vivir tu viaje.",
+  home_recommended_title: "Propuestas recomendadas",
+  // El salto de línea solo se respeta en pantallas anchas.
+  publicar_title: "Publicá tu negocio\nen Vivitravels",
+  publicar_subtitle:
+    "Llegá a miles de viajeros que planifican su próximo destino en Argentina. Sin intermediarios: el contacto es directo con vos.",
+  publicar_benefits_title: "¿Por qué publicar en Vivitravels?",
+  publicar_benefit_1: "Tu negocio visible en todo el país",
+  publicar_benefit_2: "Ficha completa con fotos, mapa y contacto directo",
+  publicar_benefit_3: "Estadísticas de vistas, clics y guardados",
+  publicar_benefit_4: "Recibís consultas directo por WhatsApp o mail",
+  publicar_plans_title: "Elegí tu plan",
+  publicar_plans_subtitle: "Precios mensuales. Empezá gratis, sin tarjeta.",
+  publicar_cta_title: "¿Tenés dudas?",
+  publicar_cta_text: "Podés empezar gratis hoy mismo. No hace falta tarjeta de crédito.",
+  planes_title: "Publicá tu negocio en Vivitravels",
+  planes_subtitle: "Llegá a viajeros de toda la Argentina. Elegí el plan que se adapta a tu negocio.",
+  planes_fine_print: "Los precios son de referencia en ARS.",
+  footer_tagline: "El turismo nos une. Descubrí, explorá y viví.",
+  footer_motto: "DESTINOS · EXPERIENCIAS · PERSONAS · NEGOCIOS",
+};
+
+export type SiteTextKey = keyof typeof SITE_TEXT_DEFAULTS;

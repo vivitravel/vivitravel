@@ -1,6 +1,6 @@
 "use client";
 
-// Marca o desmarca todas las casillas de la lista (las del formulario "bulk").
+// Marca o desmarca todas las casillas de su tabla (solo las filas que se ven).
 export function SelectAll() {
   return (
     <input
@@ -8,8 +8,9 @@ export function SelectAll() {
       aria-label="Marcar todas"
       className="h-4 w-4 accent-turquoise"
       onChange={(e) => {
-        document
-          .querySelectorAll<HTMLInputElement>('input[type="checkbox"][form="bulk"]')
+        e.target
+          .closest("table")
+          ?.querySelectorAll<HTMLInputElement>('input[type="checkbox"][name="ids"]')
           .forEach((c) => (c.checked = e.target.checked));
       }}
     />

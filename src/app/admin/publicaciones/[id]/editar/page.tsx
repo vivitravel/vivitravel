@@ -58,7 +58,7 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
 
       <MediaManager listingId={id} title={l.title} media={media ?? []} />
 
-      <form action={save} className="space-y-5 rounded-card border border-border-soft p-5">
+      <form key={`${l.status}-${l.updated_at}`} action={save} className="space-y-5 rounded-card border border-border-soft p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className={lbl} htmlFor="title">Título</label>

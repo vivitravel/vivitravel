@@ -98,7 +98,9 @@ async function Content({ params }: { params: Params }) {
       </div>
       <ReviewView
         data={review}
-        actions={<PublicacionActions listingId={l.id} currentStatus={l.status} featured={l.featured} />}
+        actions={
+          <PublicacionActions listingId={l.id} currentStatus={l.status} featured={l.featured} isEditorial={l.is_editorial} />
+        }
       />
       <ListingTagsForm
         listingId={l.id}

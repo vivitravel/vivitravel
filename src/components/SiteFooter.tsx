@@ -22,7 +22,7 @@ export async function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-4">
           <Logo light />
-          <p className="text-sm text-white/80">El turismo nos une. Descubrí, explorá y viví.</p>
+          <p className="text-sm text-white/80">{s.footer_tagline}</p>
           {socials.length > 0 && (
             <ul className="flex gap-2" aria-label="Redes sociales">
               {socials.map(({ href, label, Icon }) => (
@@ -90,8 +90,8 @@ export async function SiteFooter() {
         </div>
       )}
 
-      <div className="border-t border-white/15 py-4 text-center text-xs tracking-[0.2em] text-white/70">
-        DESTINOS · EXPERIENCIAS · PERSONAS · NEGOCIOS
+      <div className="border-t border-white/15 px-4 py-4 text-center text-xs tracking-[0.2em] text-white/70">
+        {s.footer_motto}
       </div>
     </footer>
   );

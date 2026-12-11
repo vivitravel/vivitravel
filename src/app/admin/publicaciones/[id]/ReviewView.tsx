@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AlertTriangle, ExternalLink } from "lucide-react";
 import { ListingGallery } from "@/components/ListingGallery";
 
@@ -68,7 +69,15 @@ export function ReviewView({ data: d, actions }: { data: ReviewData; actions: Re
           <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badge.cls}`}>{badge.label}</span>
         </div>
         <p className="text-sm text-muted">
-          {[d.category, d.isEditorial ? "Lugar gratuito" : d.provider?.name].filter(Boolean).join(" · ")}
+          {d.category}
+          {d.category && (d.isEditorial || d.provider) && " · "}
+          {d.isEditorial ? (
+            "Lugar gratuito"
+          ) : d.provider && (
+            <Link href={`/admin/prestadores/${d.provider.id}`} className="font-semibold text-turquoise hover:underline">
+              {d.provider.name}
+            </Link>
+          )}
         </p>
       </div>
 
@@ -134,6 +143,9 @@ export function ReviewView({ data: d, actions }: { data: ReviewData; actions: Re
               <Row key={c.label} label={c.label}>{c.value}</Row>
             ))}
           </dl>
+          <Link href={`/admin/prestadores/${d.provider.id}`} className="inline-block py-2 text-sm font-semibold text-turquoise hover:underline">
+            Ver prestador, plan y pagos →
+          </Link>
         </section>
       )}
     </div>

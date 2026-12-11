@@ -1,86 +1,115 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useLayoutEffect, useState, useTransition } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { setListingStatus, setListingFeatured, deleteListingAdmin } from "@/app/actions/admin";
 
 type Props = {
   listingId: string;
   currentStatus: string;
   featured: boolean;
+  isEditorial?: boolean;
   /** En la lista muestra el botón "Revisar"; en la propia pantalla de revisión no. */
   showReview?: boolean;
 };
 
-export function PublicacionActions({ listingId, currentStatus, featured, showReview = false }: Props) {
+type Result = { ok: boolean; message: string; warning?: boolean };
+
+export function PublicacionActions({ listingId, currentStatus, featured, isEditorial = false, showReview = false }: Props) {
   const [pending, startTransition] = useTransition();
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
+  const [result, setResult] = useState<Result | null>(null);
 
-  const action = (fn: () => Promise<void>) => {
-    startTransition(() => { fn(); });
+  // Next conserva la pantalla al navegar: ni el aviso ni el formulario tienen que seguir ahí al volver.
+  useLayoutEffect(
+    () => () => {
+      setResult(null);
+      setShowRejectForm(false);
+      setRejectReason("");
+    },
+    [],
+  );
+
+  const run = (fn: () => Promise<Result>, onOk?: () => void) => {
+    setResult(null);
+    startTransition(async () => {
+      try {
+        const r = await fn();
+        setResult(r);
+        // En la lista filtrada la fila puede desaparecer con su aviso: lo importante va en una ventana.
+        if (showReview && (!r.ok || r.warning)) alert(r.message);
+        if (r.ok) onOk?.();
+      } catch (e) {
+        unstable_rethrow(e); // la redirección después de eliminar
+        setResult({ ok: false, message: "No pudimos hacer el cambio. Revisá tu conexión y probá de nuevo." });
+      }
+    });
   };
 
-  const handleReject = () => {
-    if (!rejectReason.trim()) return;
-    action(() => setListingStatus(listingId, "rejected", rejectReason.trim()));
+  const closeRejectForm = () => {
     setShowRejectForm(false);
     setRejectReason("");
   };
 
+  const publish = () => run(() => setListingStatus(listingId, "published"), closeRejectForm);
+
+  const pause = () => {
+    if (confirm("¿Pausar esta publicación? Deja de verse en el sitio.")) {
+      run(() => setListingStatus(listingId, "paused"), closeRejectForm);
+    }
+  };
+
+  const handleReject = () => {
+    if (!rejectReason.trim()) return;
+    run(() => setListingStatus(listingId, "rejected", rejectReason.trim()), closeRejectForm);
+  };
+
+  const publishLabel =
+    currentStatus === "in_review" || currentStatus === "rejected"
+      ? isEditorial ? "Publicar" : "Aprobar y publicar"
+      : currentStatus === "paused" ? "Volver a publicar" : "Publicar";
+
+  // En la lista solo se rechaza lo que está en revisión; el resto, desde la pantalla de la publicación.
+  const canReject =
+    !isEditorial &&
+    (currentStatus === "in_review" || (!showReview && (currentStatus === "published" || currentStatus === "paused")));
+
+  // En la pantalla de la publicación los botones son más grandes, cómodos para el celular.
+  const size = showReview ? "px-2.5 py-1 text-xs" : "min-h-11 px-4 text-sm sm:min-h-9";
+  const button = `rounded-lg font-semibold disabled:opacity-50 ${size}`;
+
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        {currentStatus === "in_review" && (
-          <button
-            onClick={() => action(() => setListingStatus(listingId, "published"))}
-            disabled={pending}
-            className="rounded-lg bg-turquoise px-2.5 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-          >
-            Publicar
+        {currentStatus !== "published" && (
+          <button type="button" onClick={publish} disabled={pending} className={`${button} bg-turquoise text-white hover:opacity-90`}>
+            {publishLabel}
           </button>
         )}
-        {currentStatus === "in_review" && (
+        {currentStatus === "published" && (
+          <button type="button" onClick={pause} disabled={pending} className={`${button} border border-border-soft bg-white text-navy hover:bg-surface`}>
+            Pausar
+          </button>
+        )}
+        {canReject && (
           <button
+            type="button"
             onClick={() => setShowRejectForm((v) => !v)}
             disabled={pending}
-            className="rounded-lg bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-200 disabled:opacity-50"
+            aria-expanded={showRejectForm}
+            className={`${button} bg-red-100 text-red-700 hover:bg-red-200`}
           >
             Rechazar
           </button>
         )}
-        {currentStatus === "published" && (
-          <button
-            onClick={() => action(() => setListingStatus(listingId, "paused"))}
-            disabled={pending}
-            className="rounded-lg border border-border-soft px-2.5 py-1 text-xs font-semibold text-navy hover:bg-surface disabled:opacity-50"
-          >
-            Pausar
-          </button>
-        )}
-        {currentStatus === "paused" && (
-          <button
-            onClick={() => action(() => setListingStatus(listingId, "published"))}
-            disabled={pending}
-            className="rounded-lg bg-turquoise px-2.5 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-          >
-            Reactivar
-          </button>
-        )}
-        {currentStatus === "draft" && (
-          <button
-            onClick={() => action(() => setListingStatus(listingId, "published"))}
-            disabled={pending}
-            className="rounded-lg bg-turquoise px-2.5 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-          >
-            Publicar
-          </button>
-        )}
         <button
-          onClick={() => action(() => setListingFeatured(listingId, !featured))}
+          type="button"
+          onClick={() => run(() => setListingFeatured(listingId, !featured))}
           disabled={pending}
           title={featured ? "Quitar destacado" : "Marcar como destacada"}
-          className={`rounded-lg px-2.5 py-1 text-xs font-semibold disabled:opacity-50 ${
+          className={`${button} ${
             featured
               ? "bg-orange/15 text-orange hover:bg-orange/25"
               : "border border-border-soft text-muted hover:bg-surface"
@@ -97,43 +126,65 @@ export function PublicacionActions({ listingId, currentStatus, featured, showRev
           </Link>
         )}
         <button
+          type="button"
           onClick={() => {
-            if (confirm("¿Eliminar esta publicación?")) {
-              action(() => deleteListingAdmin(listingId));
+            if (confirm("¿Eliminar esta publicación? Se borra del sitio y no se puede recuperar.")) {
+              run(() => deleteListingAdmin(listingId, !showReview));
             }
           }}
           disabled={pending}
-          className="rounded-lg px-2.5 py-1 text-xs text-red-500 hover:bg-red-50 disabled:opacity-50"
+          className={`rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-50 ${size}`}
         >
           Eliminar
         </button>
       </div>
 
-      {showRejectForm && (
-        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3">
-          <textarea
-            value={rejectReason}
-            onChange={(e) => setRejectReason(e.target.value)}
-            placeholder="Motivo del rechazo (se envía al prestador)…"
-            rows={2}
-            className="flex-1 resize-none rounded-lg border border-red-200 bg-white px-3 py-2 text-xs text-navy placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-red-300"
-          />
-          <div className="flex flex-col gap-1">
+      {canReject && showRejectForm && (
+        <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3">
+          <label className="block text-xs font-semibold text-red-800">
+            Motivo del rechazo (el prestador lo ve y le llega por mail)
+            <textarea
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Por ejemplo: faltan fotos del lugar."
+              rows={3}
+              className="mt-1 block w-full min-w-52 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-normal text-navy placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-red-300"
+            />
+          </label>
+          {currentStatus === "published" && (
+            <p className="text-xs text-red-800">Al rechazarla deja de verse en el sitio.</p>
+          )}
+          <div className="flex flex-wrap gap-2">
             <button
+              type="button"
               onClick={handleReject}
               disabled={pending || !rejectReason.trim()}
-              className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-40"
+              className={`${button} bg-red-700 text-white hover:bg-red-800`}
             >
-              Confirmar
+              {currentStatus === "published" ? "Rechazar y sacar del sitio" : "Confirmar rechazo"}
             </button>
             <button
-              onClick={() => { setShowRejectForm(false); setRejectReason(""); }}
-              className="rounded-lg border border-red-200 px-3 py-1.5 text-xs text-red-600 hover:bg-red-100"
+              type="button"
+              onClick={closeRejectForm}
+              disabled={pending}
+              className={`${button} border border-red-200 bg-white text-red-700 hover:bg-red-100`}
             >
               Cancelar
             </button>
           </div>
         </div>
+      )}
+
+      {pending && <p role="status" className="text-xs text-muted">Guardando…</p>}
+      {result && (
+        <p
+          role={result.ok ? "status" : "alert"}
+          className={`rounded-lg px-3 py-2 ${showReview ? "max-w-xs text-xs" : "text-sm"} ${
+            result.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"
+          }`}
+        >
+          {result.message}
+        </p>
       )}
     </div>
   );

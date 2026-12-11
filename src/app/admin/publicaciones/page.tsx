@@ -8,8 +8,14 @@ import { PublicacionActions } from "./PublicacionActions";
 import { bulkSetListingStatus } from "@/app/actions/admin";
 import { SelectAll } from "./SelectAll";
 import { bulkAddTag } from "@/app/actions/tags";
+import { SearchBar } from "../SearchBar";
+import { fetchAll, listHref, matches, searchQuery } from "../search";
 
 export const metadata: Metadata = { title: "Publicaciones — Admin" };
+
+const PATH = "/admin/publicaciones";
+// Las que se muestran de una vez; el resto se encuentra con el buscador.
+const SHOWN = 500;
 
 const STATUS_LABEL: Record<string, { label: string; cls: string }> = {
   draft:     { label: "Borrador",    cls: "bg-gray-100 text-gray-700" },
@@ -19,28 +25,40 @@ const STATUS_LABEL: Record<string, { label: string; cls: string }> = {
   rejected:  { label: "Rechazada",   cls: "bg-red-100 text-red-700" },
 };
 
-async function getListings(status?: string) {
+async function getListings(status: string | undefined, q: string) {
   const supabase = await requireAdminClient();
-  let q = supabase
-    .from("listings")
-    .select(`id, title, slug, status, featured, is_editorial, price_from, created_at,
-             categories(name), destinations(name),
-             providers(business_name)`)
-    .order("created_at", { ascending: false })
-    .limit(500);
-  if (status === "editorial") q = q.eq("is_editorial", true);
-  else if (status) q = q.eq("status", status);
-  const { data } = await q;
-  return data ?? [];
+  const listings = await fetchAll((from, to) => {
+    let query = supabase
+      .from("listings")
+      .select(`id, title, slug, status, featured, is_editorial, price_from, created_at,
+               categories(name), destinations(name),
+               providers(business_name)`)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to);
+    if (status === "editorial") query = query.eq("is_editorial", true);
+    else if (status) query = query.eq("status", status);
+    return query;
+  });
+  if (!q) return listings;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return listings.filter((l: any) => matches(q, [l.title, l.providers?.business_name]));
 }
 
-type Props = { searchParams: Promise<{ status?: string }> };
+type Props = { searchParams: Promise<{ status?: string; q?: string }> };
 
 export default async function PublicacionesPage({ searchParams }: Props) {
   await connection();
-  const { status } = await searchParams;
-  const listings = await getListings(status);
+  const params = await searchParams;
+  const { status } = params;
+  const q = searchQuery(params.q);
+  const found = await getListings(status, q);
+  const listings = found.slice(0, SHOWN);
   const { data: tags } = await (await requireAdminClient()).from("tags").select("id, name").order("sort_order");
+  // Cada búsqueda o filtro tiene su propio formulario: Next deja ocultas en la página las
+  // vistas anteriores, y sus casillas marcadas no tienen que entrar en las acciones en lote.
+  const view = listHref(PATH, { status, q });
+  const formId = `bulk-${encodeURIComponent(view)}`;
 
   const tabs = [
     { label: "Todas", value: undefined },
@@ -54,18 +72,20 @@ export default async function PublicacionesPage({ searchParams }: Props) {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold text-navy">Publicaciones</h2>
         <Link href="/admin/publicaciones/nueva" className="btn btn-primary text-sm">
           + Nueva editorial
         </Link>
       </div>
 
+      <SearchBar path={PATH} q={q} params={{ status }} placeholder="Buscar por título o prestador" />
+
       <div className="flex flex-wrap gap-2">
         {tabs.map((t) => (
           <Link
             key={t.label}
-            href={t.value ? `/admin/publicaciones?status=${t.value}` : "/admin/publicaciones"}
+            href={listHref(PATH, { status: t.value, q })}
             className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
               status === t.value
                 ? "bg-navy text-white"
@@ -77,13 +97,21 @@ export default async function PublicacionesPage({ searchParams }: Props) {
         ))}
       </div>
 
+      <p role="status" className="text-sm text-muted">
+        {found.length} {found.length === 1 ? "publicación" : "publicaciones"}
+        {q && ` para “${q}”`}
+        {found.length > SHOWN && `. Se muestran las ${SHOWN} más nuevas: usá el buscador para encontrar el resto.`}
+      </p>
+
+      {listings.length > 0 && (
       <form
-        id="bulk"
+        key={`barra-${formId}`}
+        id={formId}
         action={bulkSetListingStatus}
         className="flex flex-wrap items-center gap-2 rounded-xl bg-surface px-4 py-3 text-sm"
       >
-        <input type="hidden" name="back" value={status ? `/admin/publicaciones?status=${status}` : "/admin/publicaciones"} />
-        <span className="font-semibold text-navy">{listings.length} publicaciones · Con las marcadas:</span>
+        <input type="hidden" name="back" value={view} />
+        <span className="font-semibold text-navy">Con las marcadas:</span>
         <button name="bulk_status" value="published" className="rounded-lg bg-turquoise px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
           Publicar
         </button>
@@ -105,13 +133,21 @@ export default async function PublicacionesPage({ searchParams }: Props) {
           </button>
         </span>
       </form>
+      )}
 
       {listings.length === 0 ? (
-        <p className="rounded-card border border-dashed border-border-soft p-10 text-center text-muted">
-          No hay publicaciones con este filtro.
-        </p>
+        <div className="rounded-card border border-dashed border-border-soft p-10 text-center text-muted">
+          <p className="break-words">
+            {q ? `No encontramos publicaciones para “${q}”${status ? " con este filtro" : ""}.` : "No hay publicaciones con este filtro."}
+          </p>
+          {q && status && (
+            <Link href={listHref(PATH, { q })} className="mt-2 inline-block text-sm font-semibold text-turquoise hover:underline">
+              Buscar en todas
+            </Link>
+          )}
+        </div>
       ) : (
-        <div className="overflow-x-auto rounded-card border border-border-soft">
+        <div key={`tabla-${formId}`} className="overflow-x-auto rounded-card border border-border-soft">
           <table className="w-full text-sm">
             <thead className="bg-surface text-xs font-semibold uppercase tracking-wide text-muted">
               <tr>
@@ -136,7 +172,7 @@ export default async function PublicacionesPage({ searchParams }: Props) {
                         type="checkbox"
                         name="ids"
                         value={l.id}
-                        form="bulk"
+                        form={formId}
                         aria-label={`Marcar ${l.title}`}
                         className="h-4 w-4 accent-turquoise"
                       />
@@ -172,6 +208,7 @@ export default async function PublicacionesPage({ searchParams }: Props) {
                         listingId={l.id}
                         currentStatus={l.status}
                         featured={l.featured}
+                        isEditorial={l.is_editorial}
                         showReview
                       />
                     </td>

@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "./supabase/public";
+import { SITE_TEXT_DEFAULTS } from "./types";
 import type {
   AttributeDef,
   Category,
@@ -8,6 +9,7 @@ import type {
   ListingDetail,
   Plan,
   SearchFilters,
+  SiteTextKey,
   Tag,
 } from "./types";
 
@@ -64,10 +66,8 @@ export async function getDestinationBySlug(slug: string): Promise<Destination | 
   return (data as Destination) ?? null;
 }
 
-export type SiteSettings = {
+export type SiteSettings = Record<SiteTextKey, string> & {
   hero_image: string;
-  hero_title: string;
-  hero_subtitle: string;
   contact_email: string;
   whatsapp_number: string;
   instagram_url: string;
@@ -89,12 +89,12 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   const db = createPublicClient();
   const { data } = await db.from("site_settings").select("key, value");
   const map = Object.fromEntries((data ?? []).map((r) => [r.key, typeof r.value === "string" ? r.value.trim() : ""]));
+  const texts = Object.fromEntries(
+    Object.entries(SITE_TEXT_DEFAULTS).map(([key, fallback]) => [key, map[key] || fallback]),
+  ) as Record<SiteTextKey, string>;
   return {
+    ...texts,
     hero_image: map.hero_image || "hero/portada.jpg",
-    hero_title: map.hero_title || "Descubrí. Explorá. Viví.",
-    hero_subtitle:
-      map.hero_subtitle ||
-      "Todos los destinos, en un solo lugar. Encontrá propuestas de toda la Argentina y contactá directo con los prestadores.",
     contact_email: map.contact_email || "",
     whatsapp_number: map.whatsapp_number || "",
     instagram_url: map.instagram_url || "",
