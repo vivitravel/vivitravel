@@ -30,8 +30,8 @@ async function getListings(status: string | undefined, q: string) {
   const listings = await fetchAll((from, to) => {
     let query = supabase
       .from("listings")
-      .select(`id, title, slug, status, featured, is_editorial, price_from, created_at,
-               categories(name), destinations(name),
+      .select(`id, title, slug, status, featured, is_editorial, price_from, created_at, province, locality,
+               categories(name), destinations(name, province),
                providers(business_name)`)
       .order("created_at", { ascending: false })
       .order("id")
@@ -42,7 +42,9 @@ async function getListings(status: string | undefined, q: string) {
   });
   if (!q) return listings;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return listings.filter((l: any) => matches(q, [l.title, l.providers?.business_name]));
+  return listings.filter((l: any) =>
+    matches(q, [l.title, l.providers?.business_name, l.destinations?.name, l.destinations?.province, l.province, l.locality]),
+  );
 }
 
 type Props = { searchParams: Promise<{ status?: string; q?: string }> };
@@ -79,7 +81,7 @@ export default async function PublicacionesPage({ searchParams }: Props) {
         </Link>
       </div>
 
-      <SearchBar path={PATH} q={q} params={{ status }} placeholder="Buscar por título o prestador" />
+      <SearchBar path={PATH} q={q} params={{ status }} placeholder="Buscar por título, prestador o lugar" />
 
       <div className="flex flex-wrap gap-2">
         {tabs.map((t) => (
