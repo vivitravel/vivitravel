@@ -143,8 +143,13 @@ function Form({ categories, destinations, providerId, maxPhotos, initial, onRese
     return null;
   }
 
+  function validateStep2() {
+    const bad = catAttrs.find((a) => a.type === "number" && Number(attrValues[a.key] || 0) < 0);
+    return bad ? `“${bad.label}” no puede ser un número negativo.` : null;
+  }
+
   function handleNext() {
-    const err = step === 1 ? validateStep1() : null;
+    const err = step === 1 ? validateStep1() : step === 2 ? validateStep2() : null;
     if (err) {
       setError(err);
       // Si es el mismo aviso de antes no cambia nada en pantalla: hay que volver a mostrarlo.
@@ -347,6 +352,22 @@ function Form({ categories, destinations, providerId, maxPhotos, initial, onRese
               <>
                 <p className="font-semibold text-navy">Detalles de la categoría</p>
                 {catAttrs.map((attr) => {
+                  if (attr.type === "number") {
+                    return (
+                      <label key={attr.key} className={lbl}>
+                        <span className={lblTxt}>{attr.label}</span>
+                        <input
+                          className={input}
+                          type="number"
+                          min={0}
+                          step="any"
+                          inputMode="decimal"
+                          value={(attrValues[attr.key] as string) ?? ""}
+                          onChange={(e) => setAttrValues((p) => ({ ...p, [attr.key]: e.target.value }))}
+                        />
+                      </label>
+                    );
+                  }
                   if (!attr.options || (attr.type !== "select" && attr.type !== "multiselect")) return null;
                   return (
                     <fieldset key={attr.key}>

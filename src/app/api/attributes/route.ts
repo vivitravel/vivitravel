@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { AttributeDef } from "@/lib/types";
 
+// Datos que completa el prestador: van todos, sirvan o no para filtrar en el buscador.
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const categoryId = searchParams.get("categoria");
@@ -13,7 +14,6 @@ export async function GET(req: Request) {
     .from("attributes")
     .select("id, key, label, type, options, sort_order")
     .eq("category_id", categoryId)
-    .eq("filterable", true)
     .order("sort_order");
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

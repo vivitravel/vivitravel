@@ -11,13 +11,22 @@ async function getCategories(): Promise<AdminCategory[]> {
   const supabase = await requireAdminClient();
   const { data } = await supabase
     .from("categories")
-    .select("id, name, sort_order, attributes(label, sort_order)")
+    .select("id, name, sort_order, attributes(id, label, type, options, filterable, sort_order, listing_attribute_values(count))")
     .order("sort_order");
   return (data ?? []).map((c) => ({
     id: c.id,
     name: c.name,
     sort_order: c.sort_order,
-    filters: [...(c.attributes ?? [])].sort((a, b) => a.sort_order - b.sort_order).map((a) => a.label),
+    attributes: [...(c.attributes ?? [])]
+      .sort((a, b) => a.sort_order - b.sort_order || a.label.localeCompare(b.label, "es"))
+      .map((a) => ({
+        id: a.id,
+        label: a.label,
+        type: a.type,
+        options: Array.isArray(a.options) ? a.options : [],
+        filterable: a.filterable,
+        uses: a.listing_attribute_values?.[0]?.count ?? 0,
+      })),
   }));
 }
 

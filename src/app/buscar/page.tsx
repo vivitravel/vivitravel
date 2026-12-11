@@ -38,12 +38,17 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
   const orden = one(sp.orden);
   const categoria = one(sp.categoria);
 
-  // Collect attr_* params from the URL
+  // Datos filtrables de la categoría elegida. Lo que venga en la URL de otro dato se ignora.
+  const catAttrs: AttributeDef[] = categoria ? await getCategoryAttributes(categoria) : [];
   const attrs: Record<string, string | string[]> = {};
-  for (const [k, v] of Object.entries(sp)) {
-    if (k.startsWith("attr_") && v) {
-      const key = k.slice(5);
-      attrs[key] = Array.isArray(v) ? v.filter(Boolean) : v;
+  const attrMin: Record<string, number> = {};
+  for (const attr of catAttrs) {
+    const v = sp[`attr_${attr.key}`];
+    if (attr.type === "number") {
+      const min = num(v);
+      if (min !== undefined) attrMin[attr.key] = min;
+    } else if (v) {
+      attrs[attr.key] = Array.isArray(v) ? v.filter(Boolean) : v;
     }
   }
 
@@ -58,17 +63,14 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
     max: num(sp.max),
     orden: orden === "precio_asc" || orden === "precio_desc" ? orden : "recomendados",
     attrs: Object.keys(attrs).length ? attrs : undefined,
+    attrMin: Object.keys(attrMin).length ? attrMin : undefined,
   };
   const vista = one(sp.vista) === "galeria" ? "galeria" : "listado";
   // Next reutiliza la página al cambiar los parámetros y los campos conservan lo que tenían.
   // Con esta key los formularios se vuelven a crear y muestran siempre lo que dice la URL.
   const urlKey = JSON.stringify(sp);
 
-  const [listings, catAttrs, favoriteIds] = await Promise.all([
-    searchListings(filters),
-    categoria ? getCategoryAttributes(categoria) : Promise.resolve([] as AttributeDef[]),
-    getMyFavoriteIds(),
-  ]);
+  const [listings, favoriteIds] = await Promise.all([searchListings(filters), getMyFavoriteIds()]);
 
   const withView = (v: string) => {
     const p = new URLSearchParams();
@@ -112,6 +114,22 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
 
           {/* Atributos por categoría */}
           {catAttrs.map((attr) => {
+            if (attr.type === "number") {
+              return (
+                <label key={attr.key} className="block space-y-1">
+                  <span className="text-sm font-semibold">{attr.label}</span>
+                  <input
+                    name={`attr_${attr.key}`}
+                    type="number"
+                    min={0}
+                    step="any"
+                    defaultValue={attrMin[attr.key]}
+                    placeholder="Desde…"
+                    className={input}
+                  />
+                </label>
+              );
+            }
             if (!attr.options || (attr.type !== "select" && attr.type !== "multiselect")) return null;
             return (
             <fieldset key={attr.key} className="space-y-2">

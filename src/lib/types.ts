@@ -90,6 +90,8 @@ export type SearchFilters = {
   max?: number;
   orden?: "recomendados" | "precio_asc" | "precio_desc";
   attrs?: Record<string, string | string[]>;
+  /** Datos de tipo número: valor mínimo pedido (ej.: capacidad desde 4). */
+  attrMin?: Record<string, number>;
 };
 
 // Textos de la web que se pueden cambiar desde Admin → Sitio (claves de site_settings).

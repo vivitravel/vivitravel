@@ -3,12 +3,13 @@
 import { useActionState } from "react";
 import { removeCategory, saveCategory } from "@/app/actions/catalog";
 import { DeleteForm, field, label, Message } from "../CatalogShared";
+import { AttributesManager, type AdminAttribute } from "./AttributesManager";
 
 export type AdminCategory = {
   id: string;
   name: string;
   sort_order: number;
-  filters: string[];
+  attributes: AdminAttribute[];
 };
 
 function CategoryForm({ category: c }: { category?: AdminCategory }) {
@@ -54,14 +55,18 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold text-navy">{c.name}</span>
                   <span className="block text-sm text-muted">
-                    {c.filters.length ? `Filtros: ${c.filters.join(", ")}` : "Sin filtros propios"}
+                    {c.attributes.length ? `Datos: ${c.attributes.map((a) => a.label).join(", ")}` : "Sin datos propios"}
                   </span>
                 </span>
                 <span className="shrink-0 text-sm font-semibold text-turquoise">Editar</span>
               </summary>
               <div className="space-y-4 border-t border-border-soft p-4">
                 <CategoryForm category={c} />
-                <DeleteForm id={c.id} action={removeCategory} question={`¿Eliminar ${c.name} y sus filtros?`} />
+                <AttributesManager categoryId={c.id} attributes={c.attributes} />
+                <div className="border-t border-border-soft pt-4">
+                  <p className="mb-1 text-sm font-semibold text-navy">Eliminar la categoría</p>
+                  <DeleteForm id={c.id} action={removeCategory} question={`¿Eliminar la categoría ${c.name} y todos sus datos?`} />
+                </div>
               </div>
             </details>
           </li>

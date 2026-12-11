@@ -181,6 +181,7 @@ export async function getCategories(): Promise<Category[]> {
 export async function getCategoryAttributes(categorySlug: string): Promise<AttributeDef[]> {
   "use cache";
   cacheLife("hours");
+  cacheTag("categories");
   const db = createPublicClient();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data } = await db
@@ -226,6 +227,7 @@ export async function getFeaturedListings(limit = 8): Promise<ListingCardData[]>
 export async function searchListings(filters: SearchFilters): Promise<ListingCardData[]> {
   "use cache";
   cacheLife("minutes");
+  cacheTag("categories");
   const db = createPublicClient();
 
   const destJoin = filters.destino ? "destinations!inner(name, slug)" : "destinations(name, slug)";
@@ -260,31 +262,28 @@ export async function searchListings(filters: SearchFilters): Promise<ListingCar
   if (filters.min !== undefined) query = query.gte("price_from", filters.min);
   if (filters.max !== undefined) query = query.lte("price_from", filters.max);
 
-  if (filters.attrs) {
-    for (const [key, rawVal] of Object.entries(filters.attrs)) {
-      const vals = (Array.isArray(rawVal) ? rawVal : [rawVal]).filter(Boolean);
-      if (!vals.length) continue;
+  // Cada dato filtrado deja solo las publicaciones cuyo valor guardado cumple la condición.
+  const attrTests: [string, (value: unknown) => boolean][] = [];
+  for (const [key, rawVal] of Object.entries(filters.attrs ?? {})) {
+    const vals = (Array.isArray(rawVal) ? rawVal : [rawVal]).filter(Boolean);
+    if (!vals.length) continue;
+    attrTests.push([key, (v) => (Array.isArray(v) ? vals.some((val) => v.includes(val)) : vals.includes(String(v)))]);
+  }
+  for (const [key, min] of Object.entries(filters.attrMin ?? {})) {
+    attrTests.push([key, (v) => Number(v) >= min]);
+  }
+  for (const [key, matches] of attrTests) {
+    const { data: avRows } = await db
+      .from("listing_attribute_values")
+      .select("listing_id, value, attributes!inner(key)")
+      .eq("attributes.key", key);
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data: avRows } = await db
-        .from("listing_attribute_values")
-        .select("listing_id, value, attributes!inner(key)")
-        .eq("attributes.key", key);
+    if (!avRows) continue;
 
-      if (!avRows) continue;
+    const matchingIds = avRows.filter((row) => matches(row.value)).map((row) => row.listing_id as string);
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const matchingIds = avRows
-        .filter((row: any) => {
-          const v = row.value;
-          if (Array.isArray(v)) return vals.some((val) => v.includes(val));
-          return vals.includes(typeof v === "string" ? v : String(v));
-        })
-        .map((row: any) => row.listing_id as string);
-
-      if (matchingIds.length === 0) return [];
-      query = query.in("id", matchingIds);
-    }
+    if (matchingIds.length === 0) return [];
+    query = query.in("id", matchingIds);
   }
 
   if (filters.orden === "precio_asc") query = query.order("price_from", { ascending: true });
@@ -298,6 +297,7 @@ export async function searchListings(filters: SearchFilters): Promise<ListingCar
 export async function getListingBySlug(slug: string): Promise<ListingDetail | null> {
   "use cache";
   cacheLife("minutes");
+  cacheTag("categories");
   const db = createPublicClient();
   const { data } = await db
     .from("listings")

@@ -159,14 +159,21 @@ export async function saveListing(formData: FormData): Promise<SaveListingError 
   // varias categorías, así que se buscan solo las de la elegida, y se reemplaza todo lo anterior.
   const { data: attrDefs, error: attrError } = await supabase
     .from("attributes")
-    .select("id, key, options")
+    .select("id, key, type, options")
     .eq("category_id", category_id);
   if (attrError) return partialSave(attrError.message, id);
+
+  const { data: previous, error: previousError } = await supabase
+    .from("listing_attribute_values")
+    .select("attribute_id, value")
+    .eq("listing_id", id);
+  if (previousError) return partialSave(previousError.message, id);
+  const saved = new Map<string, unknown>((previous ?? []).map((v) => [v.attribute_id, v.value]));
 
   const { error: clearError } = await supabase.from("listing_attribute_values").delete().eq("listing_id", id);
   if (clearError) return partialSave(clearError.message, id);
 
-  const toInsert = attributeRows(formData, attrDefs ?? []).map((row) => ({ ...row, listing_id: id }));
+  const toInsert = attributeRows(formData, attrDefs ?? [], saved).map((row) => ({ ...row, listing_id: id }));
   if (toInsert.length) {
     const { error } = await supabase.from("listing_attribute_values").insert(toInsert);
     if (error) return partialSave(error.message, id);
