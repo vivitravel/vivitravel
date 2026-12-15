@@ -44,3 +44,5 @@ next-env.d.ts
 
 # contraseñas de las cuentas de prueba
 /usuarios-de-prueba.txt
+/docs/privado-*
+/docs/*con-claves*
