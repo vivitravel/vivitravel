@@ -119,6 +119,8 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
           <div className="sm:col-span-2">
             <label className={lbl} htmlFor="video_url">Video (YouTube o Instagram)</label>
             <input id="video_url" name="video_url" type="url" defaultValue={l.video_url ?? ""} className={inp} />
+            <label className={lbl} htmlFor="extra_video_urls">Otros videos (uno por línea)</label>
+            <textarea id="extra_video_urls" name="extra_video_urls" rows={2} defaultValue={(l.extra_video_urls ?? []).join("\n")} className={inp} />
           </div>
           <div>
             <label className={lbl} htmlFor="status">Estado</label>

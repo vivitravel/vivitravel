@@ -32,7 +32,7 @@ async function Content({ params }: { params: Params }) {
   const { data } = await supabase
     .from("listings")
     .select(`id, title, slug, status, featured, is_editorial, description, address, locality, province, lat, lng,
-             price_from, price_unit, video_url, rejection_reason,
+             price_from, price_unit, video_url, extra_video_urls, rejection_reason,
              categories(name), destinations(name),
              providers(id, business_name, approved, whatsapp, instagram, facebook, website, email, phone),
              listing_media(storage_path, alt_text, is_cover, sort_order),
@@ -76,7 +76,7 @@ async function Content({ params }: { params: Params }) {
     lng: l.lng,
     price: l.price_from != null ? `Desde ${formatPrice(Number(l.price_from))} ${l.price_unit ? priceUnitLabel(l.price_unit) : ""}`.trim() : null,
     description: l.description,
-    videoUrl: l.video_url,
+    videoUrls: [l.video_url, ...(l.extra_video_urls ?? [])].filter(Boolean) as string[],
     rejectionReason: l.rejection_reason,
     photos: media.map((m) => ({ src: mediaUrl(m.storage_path)!, alt: m.alt_text ?? l.title })),
     attributes: [...(l.listing_attribute_values ?? [])]

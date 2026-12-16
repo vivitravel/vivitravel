@@ -55,6 +55,7 @@ export default async function EditarPage({ params, searchParams }: Props) {
     price_from: listing.price_from,
     price_unit: listing.price_unit,
     video_url: listing.video_url ?? null,
+    extra_video_urls: listing.extra_video_urls,
     attrValues: listing.attrValues,
     photos: listing.media.map((m) => ({ id: m.id, url: mediaUrl(m.storage_path)! })),
   };

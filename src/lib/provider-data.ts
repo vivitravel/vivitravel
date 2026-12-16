@@ -45,6 +45,7 @@ export type ProviderListingDetail = {
   status: string;
   rejection_reason: string | null;
   video_url: string | null;
+  extra_video_urls: string[];
   attrValues: Record<string, unknown>;
   media: { id: string; storage_path: string; sort_order: number }[];
 };
@@ -85,7 +86,7 @@ export async function getMyListingById(listingId: string, providerId: string): P
   const supabase = await createClient();
   const { data } = await supabase
     .from("listings")
-    .select("id, title, slug, category_id, description, province, locality, destination_id, address, lat, lng, price_from, price_unit, status, rejection_reason, video_url, listing_attribute_values(attribute_id, value, attributes(key)), listing_media(id, storage_path, sort_order, is_cover)")
+    .select("id, title, slug, category_id, description, province, locality, destination_id, address, lat, lng, price_from, price_unit, status, rejection_reason, video_url, extra_video_urls, listing_attribute_values(attribute_id, value, attributes(key)), listing_media(id, storage_path, sort_order, is_cover)")
     .eq("id", listingId)
     .eq("provider_id", providerId)
     .maybeSingle();
@@ -113,6 +114,7 @@ export async function getMyListingById(listingId: string, providerId: string): P
     status: row.status,
     rejection_reason: row.rejection_reason ?? null,
     video_url: row.video_url ?? null,
+    extra_video_urls: row.extra_video_urls ?? [],
     attrValues,
     // La portada primero, igual que en la ficha pública.
     media: (row.listing_media ?? []).sort(

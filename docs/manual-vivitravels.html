@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIVITRAVELS - Manual para administrar tu sitio</title>
+<style>
+  :root { --azul: #092B4D; --turquesa: #087F9D; --naranja: #FF991F; --gris: #F3F6F9; --linea: #D9E1E8; }
+  @page {
+    size: A4;
+    margin: 15mm 15mm 16mm;
+    @bottom-right { content: counter(page); font: 9pt "Segoe UI", Arial, sans-serif; color: #5B6B7C; }
+    @bottom-left { content: "VIVITRAVELS · Manual del sitio"; font: 9pt "Segoe UI", Arial, sans-serif; color: #5B6B7C; }
+  }
+  @page :first { @bottom-right { content: ""; } @bottom-left { content: ""; } }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1B2B3B; }
+  h1, h2, h3, h4 { color: var(--azul); line-height: 1.2; break-after: avoid; page-break-after: avoid; }
+  h2 { font-size: 16pt; margin: 20px 0 10px; padding-bottom: 5px; border-bottom: 3px solid var(--naranja); }
+  h3 { font-size: 12.5pt; margin: 15px 0 5px; color: var(--turquesa); }
+  h4 { font-size: 10.5pt; margin: 9px 0 3px; }
+  p { margin: 0 0 7px; orphans: 3; widows: 3; }
+  ul, ol { margin: 0 0 8px; padding-left: 20px; }
+  li { margin-bottom: 3px; break-inside: avoid; }
+  a { color: var(--turquesa); text-decoration: none; }
+  b { color: var(--azul); }
+  .bloque { break-inside: avoid; page-break-inside: avoid; }
+  .nueva { break-before: page; page-break-before: always; }
+  .nueva > h2:first-child { margin-top: 0; }
+
+  .portada { background: var(--azul); color: #fff; border-radius: 10px; padding: 34px 30px 28px; border-bottom: 8px solid var(--naranja); }
+  .portada .marca { font-size: 11pt; font-weight: 700; letter-spacing: 4px; color: var(--naranja); }
+  .portada h1 { color: #fff; font-size: 28pt; margin: 10px 0 8px; }
+  .portada p { font-size: 12.5pt; margin: 0; max-width: 34em; }
+
+  .indice { list-style: none; padding: 0; margin: 0; counter-reset: i; }
+  .indice > li { counter-increment: i; padding: 8px 0 8px 38px; position: relative; border-bottom: 1px solid var(--linea); }
+  .indice > li::before { content: counter(i); position: absolute; left: 0; top: 7px; width: 24px; height: 24px; border-radius: 50%; background: var(--turquesa); color: #fff; font-weight: 700; text-align: center; line-height: 24px; }
+  .indice a { color: var(--azul); font-weight: 700; font-size: 12pt; }
+  .indice span { display: block; color: #4B5C6D; font-size: 10pt; }
+
+  .nota { background: var(--gris); border-left: 4px solid var(--turquesa); border-radius: 4px; padding: 8px 12px; margin: 8px 0 10px; break-inside: avoid; }
+  .ojo { background: #FFF4E5; border-left-color: var(--naranja); }
+
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 10pt; }
+  th { background: var(--azul); color: #fff; text-align: left; padding: 6px 9px; }
+  td { border-bottom: 1px solid var(--linea); padding: 5px 9px; vertical-align: top; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+
+  .quien { display: inline-block; border-radius: 20px; padding: 1px 10px; font-size: 9pt; font-weight: 700; margin-right: 6px; vertical-align: 1px; }
+  .prestador { background: var(--turquesa); color: #fff; }
+  .admin { background: var(--azul); color: #fff; }
+  .viajero { background: var(--naranja); color: var(--azul); }
+
+  .pasos { list-style: none; padding: 0; counter-reset: p; }
+  .pasos > li { counter-increment: p; position: relative; padding: 0 0 0 36px; margin-bottom: 10px; }
+  .pasos > li::before { content: counter(p); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--naranja); color: var(--azul); font-weight: 700; text-align: center; line-height: 20px; font-size: 10pt; }
+  .ves { display: block; color: #35566F; background: var(--gris); border-radius: 4px; padding: 3px 9px; margin-top: 3px; font-size: 10pt; }
+  .ves::before { content: "Tenés que ver: "; font-weight: 700; color: var(--turquesa); }
+
+  .faq h4 { margin: 0 0 2px; }
+  .faq .bloque { margin-bottom: 9px; }
+
+  @media screen { body { max-width: 820px; margin: 0 auto; padding: 24px 20px 60px; } }
+</style>
+</head>
+<body>
+
+<!-- Portada e índice -->
+<header class="portada">
+  <div class="marca">VIVITRAVELS</div>
+  <h1>Manual para administrar tu sitio</h1>
+  <p>Para Sebastián. Cómo probarlo, cómo manejar el panel y qué falta para terminar.</p>
+</header>
+
+<h2>Índice</h2>
+<ol class="indice">
+  <li><a href="#entrar">Cómo entrar</a><span>La dirección del sitio y las tres cuentas de prueba.</span></li>
+  <li><a href="#probar">Probalo en 15 minutos</a><span>Un recorrido completo: prestador, administrador y viajero.</span></li>
+  <li><a href="#panel">El panel de administración</a><span>Dashboard, Publicaciones, Prestadores, Usuarios, Destinos, Categorías, Planes y Sitio.</span></li>
+  <li><a href="#preguntas">Preguntas frecuentes</a><span>Respuestas cortas a las dudas más comunes.</span></li>
+  <li><a href="#falta">Lo que todavía falta</a><span>Dominio, mails, datos legales y links de pago.</span></li>
+</ol>
+
+<h3>El sitio en dos líneas</h3>
+<p>Los viajeros buscan propuestas, las guardan y arman su ruta. No reservan en el sitio: hablan directo con el prestador. Los prestadores pagan un plan por fuera del sitio, y vos registrás el pago.</p>
+
+<!-- 1. Cómo entrar -->
+<section class="nueva" id="entrar">
+<h2>1. Cómo entrar</h2>
+<ol>
+  <li>Abrí <b><a href="https://vivitravel.vercel.app/login">vivitravel.vercel.app/login</a></b>.</li>
+  <li>Escribí el <b>Email</b> y la <b>Contraseña</b>.</li>
+  <li>Tocá <b>Entrá</b>. El sitio te lleva solo a donde corresponde.</li>
+</ol>
+
+<table>
+  <thead><tr><th>Cuenta de prueba</th><th>Para qué sirve</th></tr></thead>
+  <tbody>
+    <tr><td><b>prueba.admin@vivitravels.com.ar</b></td><td>El administrador. Entra al <b>Panel de administración</b>.</td></tr>
+    <tr><td><b>prueba.prestador@vivitravels.com.ar</b></td><td>Un prestador. Su negocio es <b>"Negocio de prueba"</b>: arranca sin aprobar y con un plan pago. Entra al <b>Portal del prestador</b>.</td></tr>
+    <tr><td><b>prueba.viajero@vivitravels.com.ar</b></td><td>Un viajero. Entra a la página de inicio.</td></tr>
+  </tbody>
+</table>
+<p><b>Las contraseñas te las pasamos aparte.</b></p>
+
+<div class="nota">
+  <p><b>Para cambiar de cuenta</b> tenés que cerrar sesión: tocá el círculo con tu inicial, arriba a la derecha, y elegí <b>Cerrar sesión</b>.</p>
+  <p style="margin:0">Más cómodo: usá una ventana normal para el administrador y una <b>ventana de incógnito</b> para las otras cuentas. Así tenés dos abiertas a la vez.</p>
+</div>
+<div class="nota ojo">Estos tres mails <b>no reciben correo</b>. Con ellos no sirve "recuperar contraseña". Si perdés una clave, pedínosla.</div>
+</section>
+
+<!-- 2. Recorrido -->
+<section id="probar">
+<h2>2. Probalo en 15 minutos</h2>
+<p>Abrí dos ventanas: la <b>normal</b> para el administrador y la de <b>incógnito</b> para el prestador y después el viajero. Tené a mano dos o tres fotos (JPG, PNG o WebP, de hasta 8 MB cada una).</p>
+<div class="nota ojo">Es el sitio real. Lo que publiques lo puede ver cualquiera. Cuando termines, hacé el último paso para borrarlo.</div>
+
+<ol class="pasos">
+  <li><span class="quien prestador">Prestador</span> En la ventana de incógnito, entrá con la cuenta de prestador.
+    <span class="ves">"Portal del prestador", con la pantalla "Mis publicaciones".</span></li>
+  <li><span class="quien prestador">Prestador</span> Tocá <b>Nueva publicación</b>. Completá <b>Título</b> (por ejemplo, "Cabaña de prueba"), <b>Categoría</b>, <b>Provincia</b>, <b>Localidad</b> y <b>Precio desde (ARS)</b>. Tocá <b>Siguiente</b>, completá los detalles que quieras y tocá <b>Siguiente</b> otra vez.
+    <span class="ves">El tercer paso, "Fotos y videos".</span></li>
+  <li><span class="quien prestador">Prestador</span> Elegí las fotos y tocá <b>Enviar para revisión</b>.
+    <span class="ves">La publicación con la etiqueta "En revisión". Si el negocio todavía no fue aprobado, también el aviso "Tu primera publicación está en revisión". Todavía no se ve en el sitio.</span></li>
+  <li><span class="quien admin">Admin</span> En la ventana normal, entrá como administrador. Tocá el cuadro <b>En revisión</b> y, en la publicación de prueba, tocá <b>Revisar</b>.
+    <span class="ves">Las fotos y todos los datos. Puede aparecer un aviso amarillo si falta algo, como la descripción.</span></li>
+  <li><span class="quien admin">Admin</span> Tocá <b>Rechazar</b>, escribí el motivo (por ejemplo, "Falta una foto del frente") y tocá <b>Confirmar rechazo</b>.
+    <span class="ves">"Rechazada: no se ve en el sitio". En el mismo aviso dice si se pudo avisar por mail. Con las cuentas de prueba el mail no llega a nadie.</span></li>
+  <li><span class="quien prestador">Prestador</span> Actualizá la página y mirá <b>Mis publicaciones</b>.
+    <span class="ves">"Rechazada" y, abajo, "Por qué no se aprobó" con tu motivo.</span></li>
+  <li><span class="quien prestador">Prestador</span> Tocá <b>Corregir y volver a enviar</b>, cambiá algo, avanzá con <b>Siguiente</b> hasta el final y tocá <b>Enviar para revisión</b>.
+    <span class="ves">Otra vez "En revisión".</span></li>
+  <li><span class="quien admin">Admin</span> Entrá de nuevo a la publicación y tocá <b>Aprobar y publicar</b>.
+    <span class="ves">"Listo: ya se ve en el sitio". "Negocio de prueba" queda aprobado.</span></li>
+  <li><span class="quien prestador">Prestador</span> Actualizá la página.
+    <span class="ves">La etiqueta "Publicada" y un botón con una flechita para ver la publicación.</span></li>
+  <li><span class="quien viajero">Viajero</span> En la ventana de incógnito, cerrá sesión y entrá con la cuenta de viajero. En la página de inicio, escribí "Cabaña de prueba" donde dice <b>¿Qué estás buscando?</b> y tocá <b>Buscar</b>.
+    <span class="ves">Tu publicación en los resultados. Si no aparece, esperá un minuto y actualizá.</span></li>
+  <li><span class="quien viajero">Viajero</span> Abrila y tocá <b>Guardar</b>.
+    <span class="ves">El botón cambia a "Guardado" con el corazón rojo. También aparece en "Mis favoritos", en el menú de arriba a la derecha.</span></li>
+  <li><span class="quien viajero">Viajero</span> Volvé a la publicación, tocá <b>Agregar a mi ruta</b> y elegí <b>Nueva ruta</b>. Después tocá <b>Agregada. Ver mi ruta</b>.
+    <span class="ves">Tu ruta con la parada en "Día 1". Podés cambiarle el nombre con el lápiz y sumar horario y nota.</span></li>
+  <li><span class="quien viajero">Viajero</span> Tocá <b>Compartir</b> y después <b>Copiar</b>. Pegá el link en otra ventana o mandátelo por WhatsApp.
+    <span class="ves">El botón dice "Pública". Con el link, cualquiera ve la ruta sin tener cuenta.</span></li>
+  <li><span class="quien admin">Admin</span> Para limpiar: en <b>Publicaciones</b>, buscá la de prueba, tocá <b>Eliminar</b> y confirmá.
+    <span class="ves">La publicación ya no está en la lista ni en el sitio.</span></li>
+</ol>
+<p>Si al enviar te avisa que ya usaste todas las publicaciones activas de tu plan, borrá una prueba vieja con el botón <b>Borrar</b> y volvé a enviar la nueva.</p>
+</section>
+
+<!-- 3. Panel -->
+<section class="nueva" id="panel">
+<h2>3. El panel de administración</h2>
+<p>Se abre solo cuando entrás como administrador. También está en el menú de arriba a la derecha: <b>Administración</b>. A la izquierda tenés ocho opciones.</p>
+
+<div class="bloque">
+<h3>Dashboard</h3>
+<p>El resumen. Los cuadros muestran cuántas publicaciones, prestadores y usuarios hay. Se pintan de naranja <b>En revisión</b> y <b>Prestadores pendientes</b> cuando hay algo esperándote. Tocá un cuadro para ver la lista.</p>
+<p>Abajo están las <b>Métricas</b> de los últimos <b>7, 30 o 90 días</b>: visitas, contactos a prestadores, publicaciones más vistas, destinos y categorías con más interés, y de dónde llega la gente.</p>
+</div>
+
+<div class="bloque">
+<h3>Publicaciones</h3>
+<p>Todas las publicaciones. Arriba tenés un buscador (por título, prestador o lugar) y filtros: <b>Todas, En revisión, Publicadas, Pausadas, Borradores, Gratuitas y Rechazadas</b>. Se muestran las 500 más nuevas; al resto las encontrás con el buscador.</p>
+</div>
+
+<div class="bloque">
+<h4>Cómo aprobar o rechazar una publicación</h4>
+<ol>
+  <li>Tocá el filtro <b>En revisión</b> y después <b>Revisar</b>.</li>
+  <li>Mirá fotos, descripción, precio y contacto.</li>
+  <li>Si está bien, tocá <b>Aprobar y publicar</b>. Eso aprueba también al prestador.</li>
+  <li>Si no, tocá <b>Rechazar</b>, escribí el motivo y tocá <b>Confirmar rechazo</b>. El prestador ve el motivo en su panel.</li>
+</ol>
+<p>Si aparece "No pudimos mandarle el mail al prestador: avisale vos", escribile o llamalo.</p>
+</div>
+
+<div class="bloque">
+<h4>Cómo publicar los lugares gratuitos que están en borrador (son más de 100)</h4>
+<ol>
+  <li>Tocá el filtro <b>Borradores</b>.</li>
+  <li>Marcá la casilla de arriba de la tabla para elegir todas. O marcá una por una.</li>
+  <li><b>Desmarcá las que sean de un prestador.</b> Las gratuitas dicen "Editorial gratuita" debajo del título. Los borradores de prestadores todavía no los enviaron.</li>
+  <li>Donde dice <b>Con las marcadas</b>, tocá <b>Publicar</b>. Se publican en el momento, sin pedir confirmación.</li>
+</ol>
+<p>Si te equivocaste, buscalas en el filtro <b>Publicadas</b>, marcalas y tocá <b>Pasar a borrador</b>. Conviene revisar antes que tengan buenas fotos.</p>
+</div>
+
+<div class="bloque">
+<h4>Cómo cargar un lugar gratuito nuevo</h4>
+<ol>
+  <li>Tocá <b>+ Nueva editorial</b>. Completá título, categoría, localidad, provincia y lo que tengas.</li>
+  <li>En <b>Estado inicial</b> elegí <b>Borrador</b> y tocá <b>Crear publicación</b>.</li>
+  <li>En la lista, tocá <b>Editar y fotos</b> y después <b>Agregar fotos</b>. Con <b>Portada</b> elegís la principal.</li>
+  <li>Cuando esté lista, tocá <b>Volver a la publicación</b> y después <b>Publicar</b>.</li>
+</ol>
+<p>Lo que escribas en <b>Sitio oficial</b>, <b>Horarios</b> y <b>Cómo llegar</b> se muestra en la ficha del lugar, en "Datos útiles" y debajo del mapa.</p>
+</div>
+
+<div class="bloque">
+<h4>Otros botones</h4>
+<ul>
+  <li><b>Pausar</b>: deja de verse en el sitio. <b>Volver a publicar</b>: vuelve a verse.</li>
+  <li><b>Destacar</b>: aparece primero en las propuestas recomendadas del inicio. <b>Quitar</b>: deja de estar destacada.</li>
+  <li><b>Eliminar</b>: la borra para siempre. Si dudás, usá Pausar.</li>
+  <li><b>Agregar eje</b>: suma las marcadas a un tema del inicio. Elegí el tema en <b>Eje temático</b>.</li>
+</ul>
+</div>
+
+<div class="bloque">
+<h3>Prestadores</h3>
+<p>Los negocios que se registraron. Buscalos por negocio, mail o teléfono. Con <b>Ver datos y plan</b> ves su contacto, sus publicaciones, su plan y todos sus pagos.</p>
+<h4>Cómo aprobar un prestador</h4>
+<ol>
+  <li>Tocá el filtro <b>Pendientes de aprobación</b>.</li>
+  <li>Revisá sus datos y tocá <b>Aprobar</b>.</li>
+</ol>
+<p>Aprobarlo no publica sus avisos: cada publicación se aprueba en <b>Publicaciones</b>.</p>
+</div>
+
+<div class="bloque">
+<h4>Cómo registrar un pago y activar un plan</h4>
+<p>El sitio no cobra solo. El prestador te paga con el link de Mercado Pago o por transferencia. Cuando veas la plata:</p>
+<ol>
+  <li>Entrá a <b>Prestadores</b>, buscá el negocio y tocá <b>Ver datos y plan</b>.</li>
+  <li>Bajá hasta <b>Activar o renovar un plan</b>.</li>
+  <li>Elegí <b>Plan</b> y <b>Duración</b> (1, 3, 6 o 12 meses).</li>
+  <li>Revisá <b>Importe cobrado</b>, <b>Fecha de pago</b> y <b>Medio de pago</b>. El número de operación y la nota son opcionales.</li>
+  <li>Si aparece la casilla <b>Volver a publicar sus publicaciones pausadas</b>, dejala marcada.</li>
+  <li>Tocá <b>Activar plan</b>. Te dice hasta qué día vale.</li>
+</ol>
+<p>Si renueva el mismo plan antes de que venza, los meses se suman. Si cambia de plan, el nuevo arranca ese mismo día. Para cortarlo, tocá <b>Dar de baja el plan</b> y confirmá con <b>Sí, dar de baja</b>: sus publicaciones publicadas se pausan.</p>
+</div>
+
+<div class="bloque">
+<h3>Usuarios</h3>
+<p>Todas las cuentas. Buscalas por nombre o mail. Podés cambiar el rol (<b>Viajero</b>, <b>Prestador</b> o <b>Admin</b>) y tocar <b>Guardar</b>. Ojo: un Admin puede hacer todo.</p>
+<h4>Cómo suspender una cuenta</h4>
+<ol>
+  <li>Buscá a la persona y tocá <b>Suspender</b>.</li>
+  <li>Confirmá con <b>Sí, suspender</b>.</li>
+</ol>
+<p>No va a poder entrar y sus publicaciones se pausan. Para volver atrás, tocá <b>Reactivar cuenta</b>. Sus publicaciones siguen pausadas: reactivalas desde <b>Publicaciones</b>. A un administrador primero hay que cambiarle el rol.</p>
+</div>
+
+<div class="bloque">
+<h3>Destinos</h3>
+<ul>
+  <li><b>Sumar uno:</b> tocá <b>+ Agregar un destino</b>, completá nombre y provincia, y tocá <b>Agregar destino</b>.</li>
+  <li><b>Cambiarlo:</b> tocá <b>Editar</b>, cambiá los datos y tocá <b>Guardar cambios</b>.</li>
+  <li><b>Ponerle foto:</b> dentro de <b>Editar</b>, tocá <b>Subir foto</b> o <b>Cambiar foto</b>. Se guarda sola.</li>
+  <li><b>Mostrarlo en el inicio:</b> marcá <b>Mostrar en la página de inicio</b> y guardá. El número de <b>Orden</b> define cuál va primero (el más chico).</li>
+  <li><b>Borrarlo:</b> tocá <b>Eliminar</b>. Solo se puede si no tiene publicaciones.</li>
+</ul>
+</div>
+
+<div class="bloque">
+<h3>Categorías</h3>
+<p>Son los grandes grupos (Alojamientos, Gastronomía y los demás). Cada una tiene <b>datos</b> que el prestador completa, como "Tipo de alojamiento" o "Servicios".</p>
+<h4>Cómo cambiar los datos de cada categoría</h4>
+<ol>
+  <li>Tocá <b>Editar</b> en la categoría y buscá <b>Datos de cada publicación</b>.</li>
+  <li>Para cambiar un dato, tocá <b>Editar</b> al lado de su nombre. Podés cambiar el nombre y las opciones (<b>+ Agregar opción</b> o <b>Quitar</b>). Terminá con <b>Guardar dato</b>.</li>
+  <li>Para sumar uno, tocá <b>+ Agregar un dato</b>. Poné el nombre, elegí qué completa el prestador (una opción, varias opciones o un número) y tocá <b>Agregar dato</b>.</li>
+  <li><b>Sirve para filtrar en el buscador</b> viene marcado. Si no querés que el viajero filtre por ese dato, desmarcalo y guardá.</li>
+  <li>Las flechas cambian el orden. <b>Eliminar este dato</b> lo borra.</li>
+</ol>
+<div class="nota ojo">Si quitás una opción o un dato, se borra de las publicaciones que lo usaban. El sitio te avisa cuántas son antes de confirmar.</div>
+</div>
+
+<div class="bloque">
+<h4>Ejes temáticos</h4>
+<p>Están al final de la misma pantalla. Son los botones de temas de la página de inicio. Sumá uno en <b>Agregar un eje</b>. Para elegir qué publicaciones van en cada uno, abrí una publicación, marcá los ejes y tocá <b>Guardar ejes</b>.</p>
+</div>
+
+<div class="bloque">
+<h3>Planes</h3>
+<p>Acá cambiás, para cada plan, cuántas <b>Publicaciones</b>, <b>Fotos</b> y <b>Videos</b> incluye. En los planes pagos cambiás además el <b>Precio mensual</b> y pegás el <b>Link de pago de Mercado Pago</b>. Cada plan tiene su propio botón <b>Guardar cambios</b>.</p>
+<p>El número de <b>Videos</b> se respeta: el prestador ve tantos campos de video como permite su plan, y el Gratuito no puede cargar ninguno.</p>
+<p>El prestador ve ese link como un botón en <b>Mi plan</b>. Si está vacío, ve "Consultanos para pagarlo".</p>
+</div>
+
+<div class="bloque">
+<h3>Sitio</h3>
+<p>Los textos de la web, tu contacto, tus redes y los datos legales.</p>
+<h4>Cómo cambiar la foto de portada</h4>
+<ol>
+  <li>Entrá a <b>Sitio</b>. En <b>Foto de portada</b>, tocá <b>Cambiar foto</b>.</li>
+  <li>Elegí una foto horizontal, de hasta 10 MB. Se guarda sola.</li>
+</ol>
+<h4>Cómo cambiar los textos</h4>
+<ol>
+  <li>Tocá una sección para abrirla: <b>Página de inicio, Publicá tu negocio, Planes, Pie de página, Contacto, Redes sociales</b> o <b>Datos fiscales y legales</b>.</li>
+  <li>Escribí el texto nuevo. Si dejás un texto vacío, se muestra el original (el que ves en gris).</li>
+  <li>Bajá y tocá <b>Guardar cambios</b>.</li>
+</ol>
+</div>
+</section>
+
+<!-- 4. Preguntas -->
+<section class="faq" id="preguntas">
+<h2>4. Preguntas frecuentes</h2>
+
+<div class="bloque">
+<h4>¿Por qué una publicación no se ve?</h4>
+<p>Solo se ven las que dicen <b>Publicada</b>. Fijate en qué estado está:</p>
+<table>
+  <thead><tr><th>Estado</th><th>Qué pasa</th></tr></thead>
+  <tbody>
+    <tr><td><b>Borrador</b></td><td>Se guardó, pero no se publicó ni se envió a revisión.</td></tr>
+    <tr><td><b>En revisión</b></td><td>Espera que vos la apruebes.</td></tr>
+    <tr><td><b>Rechazada</b></td><td>El prestador tiene que corregirla y enviarla de nuevo.</td></tr>
+    <tr><td><b>Pausada</b></td><td>La pausaste vos o el prestador, el plan venció o lo diste de baja, o la cuenta fue suspendida.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="bloque">
+<h4>¿Qué pasa cuando vence un plan?</h4>
+<p>Una vez por día, a la medianoche, el sitio pausa las publicaciones con el plan vencido. No se borran. Cuando activás un plan nuevo con la casilla marcada, vuelven, hasta el máximo que permita ese plan. Las que habías pausado vos o el prestador no vuelven solas.</p>
+</div>
+
+<div class="bloque">
+<h4>¿El prestador recibe un aviso antes de que venza?</h4>
+<p>El sitio manda un mail 7 días antes, si el prestador cargó un mail de contacto en su perfil. Mientras no esté el dominio, puede no llegar.</p>
+</div>
+
+<div class="bloque">
+<h4>¿Qué plan tiene un prestador nuevo?</h4>
+<p>El <b>Gratuito</b>, por 30 días, desde que carga los datos de su negocio.</p>
+</div>
+
+<div class="bloque">
+<h4>Si ya aprobé a un prestador, ¿tengo que revisar lo que carga después?</h4>
+<p>Sí, cada publicación nueva que envía queda <b>En revisión</b>. En cambio, si edita una que ya está publicada, el cambio se ve directo, sin pasar por vos.</p>
+</div>
+
+<div class="bloque">
+<h4>Pausé una publicación. ¿El prestador puede volver a publicarla?</h4>
+<p>No directamente. Si lo intenta, te llega a <b>En revisión</b>.</p>
+</div>
+
+<div class="bloque">
+<h4>Aprobé una publicación y al otro día apareció pausada. ¿Por qué?</h4>
+<p>Seguramente el prestador no tiene un plan vigente. Activale un plan y dejá marcada la casilla <b>Volver a publicar sus publicaciones pausadas</b>.</p>
+</div>
+
+<div class="bloque">
+<h4>¿Los lugares gratuitos vencen?</h4>
+<p>No. No tienen prestador ni plan. Quedan publicados hasta que los pauses o los elimines.</p>
+</div>
+
+<div class="bloque">
+<h4>¿El viajero puede reservar o pagar en el sitio?</h4>
+<p>No. Contacta directo al prestador por WhatsApp, mail, teléfono, redes o su web, según lo que haya cargado. Los lugares gratuitos no tienen prestador, así que no muestran botones de contacto.</p>
+</div>
+
+<div class="bloque">
+<h4>Alguien se olvidó la contraseña. ¿Qué hace?</h4>
+<p>En la pantalla de entrada, toca <b>Recuperala acá</b>, escribe su mail y toca <b>Enviarme el link</b>. El link que le llega hay que abrirlo en el mismo navegador. Mientras no esté el dominio, ese mail puede no llegar.</p>
+</div>
+</section>
+
+<!-- 5. Lo que falta -->
+<section id="falta">
+<h2>5. Lo que todavía falta</h2>
+
+<div class="bloque">
+<h3>Conectar el dominio vivitravels.com.ar</h3>
+<p>Hoy el sitio está en <b>vivitravel.vercel.app</b>. Falta conectar tu dominio para que se abra en <b>vivitravels.com.ar</b>. Esto lo coordinamos con vos.</p>
+</div>
+
+<div class="bloque">
+<h3>Los mails automáticos</h3>
+<p>Hasta que esté el dominio, pueden no llegar: aprobación o rechazo de una publicación, aviso de vencimiento y recuperación de contraseña. Mientras tanto, avisales vos a los prestadores.</p>
+</div>
+
+<div class="bloque">
+<h3>Tus datos legales y de contacto (los cargás vos, en Sitio)</h3>
+<ol>
+  <li>En <b>Sitio</b>, abrí <b>Datos fiscales y legales</b>. Completá <b>Razón social</b>, <b>CUIT</b>, <b>Domicilio legal</b>, la fecha de actualización de los textos y el <b>Link de Data Fiscal (ARCA)</b>.</li>
+  <li>Abrí <b>Contacto</b> y completá <b>WhatsApp</b> y <b>Mail de contacto</b>.</li>
+  <li>Tocá <b>Guardar cambios</b>.</li>
+</ol>
+<p>Lo que falte aparece como <b>[a completar]</b> en las páginas legales.</p>
+</div>
+
+<div class="bloque">
+<h3>Los links de Mercado Pago (los cargás vos, en Planes)</h3>
+<ol>
+  <li>Creá en Mercado Pago un link de pago para cada plan pago.</li>
+  <li>En <b>Planes</b>, pegalo en <b>Link de pago de Mercado Pago</b>. Tiene que empezar con https://</li>
+  <li>Tocá <b>Guardar cambios</b> en ese plan.</li>
+</ol>
+</div>
+</section>
+
+</body>
+</html>

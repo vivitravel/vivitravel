@@ -128,7 +128,17 @@ export async function saveListing(formData: FormData): Promise<SaveListingError 
     video_url: String(formData.get("video_url") ?? "").trim() || null,
   };
   // Sin video en el plan no se agrega uno nuevo (el que ya tenía se conserva y se puede ver, no cambiar).
-  if ((await getMyVideoLimit(provider.id)) < 1) delete listingFields.video_url;
+  const maxVideos = await getMyVideoLimit(provider.id);
+  if (maxVideos < 1) {
+    delete listingFields.video_url;
+  } else {
+    const extras = [...new Set(formData.getAll("extra_video_url").map((v) => String(v).trim()).filter(Boolean))];
+    const total = (listingFields.video_url ? 1 : 0) + extras.length;
+    if (total > maxVideos) {
+      return { error: `Tu plan permite hasta ${maxVideos} video${maxVideos === 1 ? "" : "s"} por publicación.` };
+    }
+    listingFields.extra_video_urls = extras;
+  }
 
   let savedListingId = listingId;
 

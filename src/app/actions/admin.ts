@@ -235,6 +235,10 @@ export async function updateListing(listingId: string, formData: FormData) {
     const v = formData.get(key);
     if (v !== null) fields[key] = v || null;
   }
+  const extraVideos = formData.get("extra_video_urls");
+  if (extraVideos !== null) {
+    fields.extra_video_urls = [...new Set(String(extraVideos).split(/\s+/).map((v) => v.trim()).filter(Boolean))];
+  }
   const lat = formData.get("lat");
   const lng = formData.get("lng");
   if (lat !== null) fields.lat = lat ? Number(lat) : null;

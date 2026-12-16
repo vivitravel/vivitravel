@@ -51,6 +51,7 @@ type Props = {
     price_from: number;
     price_unit: string;
     video_url: string | null;
+    extra_video_urls?: string[];
     attrValues: Record<string, unknown>;
     photos: SavedPhoto[];
   };
@@ -96,7 +97,10 @@ function Form({ categories, destinations, providerId, maxPhotos, maxVideos, init
       ])
     )
   );
-  const [videoUrl, setVideoUrl] = useState(initial?.video_url ?? "");
+  const [videoUrls, setVideoUrls] = useState<string[]>(() => {
+    const saved = [initial?.video_url ?? "", ...(initial?.extra_video_urls ?? [])].filter(Boolean);
+    return Array.from({ length: Math.max(maxVideos, saved.length, 1) }, (_, i) => saved[i] ?? "");
+  });
 
   // Step 3 state
   const [files, setFiles] = useState<File[]>([]);
@@ -217,7 +221,11 @@ function Form({ categories, destinations, providerId, maxPhotos, maxVideos, init
       fd.append("lng", coords ? String(coords.lng) : "");
       fd.append("price_from", priceFrom);
       fd.append("price_unit", priceUnit);
-      if (maxVideos > 0) fd.append("video_url", videoUrl);
+      if (maxVideos > 0) {
+        const filled = videoUrls.map((v) => v.trim()).filter(Boolean);
+        fd.append("video_url", filled[0] ?? "");
+        filled.slice(1).forEach((v) => fd.append("extra_video_url", v));
+      }
       fd.append("submit_action", submitAction);
 
       for (const [key, val] of Object.entries(attrValues)) {
@@ -416,16 +424,24 @@ function Form({ categories, destinations, providerId, maxPhotos, maxVideos, init
                 para mostrar uno en tu publicación.
               </p>
             ) : (
-            <div className={lbl}>
-              <span className={lblTxt}>Link de YouTube o Instagram</span>
-              <input
-                className={input}
-                type="url"
-                value={videoUrl}
-                onChange={(e) => setVideoUrl(e.target.value)}
-                placeholder="https://www.youtube.com/watch?v=... o https://www.instagram.com/reel/..."
-              />
-              <span className="text-xs text-muted">El video se va a mostrar en la ficha de tu publicación.</span>
+            <div className="space-y-3">
+              {videoUrls.map((url, i) => (
+                <div key={i} className={lbl}>
+                  <span className={lblTxt}>
+                    {maxVideos > 1 ? `Video ${i + 1} (link de YouTube o Instagram)` : "Link de YouTube o Instagram"}
+                  </span>
+                  <input
+                    className={input}
+                    type="url"
+                    value={url}
+                    onChange={(e) => setVideoUrls((prev) => prev.map((v, j) => (j === i ? e.target.value : v)))}
+                    placeholder="https://www.youtube.com/watch?v=... o https://www.instagram.com/reel/..."
+                  />
+                </div>
+              ))}
+              <span className="block text-xs text-muted">
+                {maxVideos > 1 ? `Tu plan permite hasta ${maxVideos} videos. ` : ""}Se muestran en la ficha de tu publicación.
+              </span>
             </div>
             )}
           </div>

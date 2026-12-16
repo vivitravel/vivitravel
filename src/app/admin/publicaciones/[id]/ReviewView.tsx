@@ -16,7 +16,7 @@ export type ReviewData = {
   lng: number | null;
   price: string | null;
   description: string | null;
-  videoUrl: string | null;
+  videoUrls: string[];
   rejectionReason: string | null;
   photos: { src: string; alt: string }[];
   attributes: { label: string; value: string }[];
@@ -122,9 +122,13 @@ export function ReviewView({ data: d, actions }: { data: ReviewData; actions: Re
           {d.attributes.map((a) => (
             <Row key={a.label} label={a.label}>{a.value}</Row>
           ))}
-          {d.videoUrl && (
-            <Row label="Video">
-              <a href={d.videoUrl} target="_blank" rel="noopener noreferrer" className="text-turquoise hover:underline">{d.videoUrl}</a>
+          {d.videoUrls.length > 0 && (
+            <Row label={d.videoUrls.length > 1 ? "Videos" : "Video"}>
+              <span className="flex flex-col gap-1">
+                {d.videoUrls.map((u) => (
+                  <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="break-all text-turquoise hover:underline">{u}</a>
+                ))}
+              </span>
             </Row>
           )}
         </dl>

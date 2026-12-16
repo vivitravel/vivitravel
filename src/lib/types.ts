@@ -50,6 +50,10 @@ export type ListingDetail = ListingCardData & {
     phone: string | null;
   } | null;
   video_url: string | null;
+  extra_video_urls: string[];
+  official_url: string | null;
+  hours: string | null;
+  how_to_get_there: string | null;
   media: { storage_path: string; alt_text: string | null }[];
   attributes: { label: string; value: unknown; icon: string | null }[];
 };

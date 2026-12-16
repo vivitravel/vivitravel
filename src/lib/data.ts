@@ -302,7 +302,7 @@ export async function getListingBySlug(slug: string): Promise<ListingDetail | nu
   const { data } = await db
     .from("listings")
     .select(
-      `${CARD_COLUMNS}, description, address, lat, lng, video_url,
+      `${CARD_COLUMNS}, description, address, lat, lng, video_url, extra_video_urls, official_url, hours, how_to_get_there,
        categories(name, slug), destinations(name, slug),
        providers(business_name, whatsapp, instagram, facebook, website, email, phone),
        listing_media(storage_path, alt_text, is_cover, sort_order),
@@ -331,6 +331,10 @@ export async function getListingBySlug(slug: string): Promise<ListingDetail | nu
     lat: row.lat,
     lng: row.lng,
     video_url: row.video_url ?? null,
+    extra_video_urls: row.extra_video_urls ?? [],
+    official_url: row.official_url ?? null,
+    hours: row.hours ?? null,
+    how_to_get_there: row.how_to_get_there ?? null,
     provider: row.providers ?? null,
     media: media.map((m: { storage_path: string; alt_text: string | null }) => ({
       storage_path: m.storage_path,
