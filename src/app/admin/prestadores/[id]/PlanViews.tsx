@@ -5,18 +5,23 @@ export function CurrentPlan({
   now,
   activeListings,
   pausedListings,
+  allPaused,
 }: {
   current: SubscriptionRow | null;
   now: number;
   activeListings: number;
+  /** Las que se pausaron solas por vencimiento y se reactivan al renovar el plan. */
   pausedListings: number;
+  /** Todas las pausadas, también las que pausó el admin o el prestador. */
+  allPaused: number;
 }) {
   if (!current) {
     return (
       <section className="rounded-card border border-red-200 bg-red-50 p-5">
         <p className="font-bold text-red-800">Sin plan activo</p>
         <p className="mt-1 text-sm text-red-800">
-          Sus publicaciones no están visibles{pausedListings > 0 ? ` (${pausedListings} pausadas)` : ""}. Activá un plan abajo.
+          Sus publicaciones no están visibles{allPaused > 0 ? ` (${allPaused} pausadas)` : ""}. Activá un plan abajo.
+          {pausedListings > 0 && pausedListings !== allPaused && ` Al activarlo se pueden volver a publicar ${pausedListings}: el resto las pausó el prestador o el equipo.`}
         </p>
       </section>
     );
@@ -48,7 +53,16 @@ export function CurrentPlan({
         </div>
         <div>
           <dt className="text-muted">Pausadas</dt>
-          <dd className="font-semibold text-navy">{pausedListings}</dd>
+          <dd className="font-semibold text-navy">
+            {allPaused}
+            {allPaused > 0 && pausedListings !== allPaused && (
+              <span className="block text-xs font-normal text-muted">
+                {pausedListings === 0
+                  ? "Las pausó el prestador o el equipo: no se vuelven a publicar con la renovación"
+                  : `Al renovar se pueden volver a publicar ${pausedListings} (hasta el tope del plan); el resto las pausó el prestador o el equipo`}
+              </span>
+            )}
+          </dd>
         </div>
       </dl>
     </section>

@@ -47,13 +47,14 @@ async function getListings(status: string | undefined, q: string) {
   );
 }
 
-type Props = { searchParams: Promise<{ status?: string; q?: string; omitidas?: string }> };
+type Props = { searchParams: Promise<{ status?: string; q?: string; omitidas?: string; sinmail?: string }> };
 
 export default async function PublicacionesPage({ searchParams }: Props) {
   await connection();
   const params = await searchParams;
   const { status } = params;
   const q = searchQuery(params.q);
+  const sinMail = Number.parseInt(params.sinmail ?? "", 10) || 0;
   const found = await getListings(status, q);
   const listings = found.slice(0, SHOWN);
   const { data: tags } = await (await requireAdminClient()).from("tags").select("id, name").order("sort_order");
@@ -103,6 +104,13 @@ export default async function PublicacionesPage({ searchParams }: Props) {
         <p role="status" className="rounded-xl bg-orange/10 px-4 py-3 text-sm text-navy">
           No se {Number(params.omitidas) === 1 ? "publicó 1 borrador" : `publicaron ${params.omitidas} borradores`} de prestadores:
           todavía no los enviaron a revisión. Las demás sí se publicaron.
+        </p>
+      )}
+
+      {sinMail > 0 && (
+        <p role="status" className="rounded-xl bg-orange/10 px-4 py-3 text-sm text-navy">
+          Se publicaron, pero no pudimos mandar el mail de aviso a {sinMail === 1 ? "1 prestador" : `${sinMail} prestadores`}.
+          Avisales vos, o revisá que el envío de mails esté bien configurado.
         </p>
       )}
 

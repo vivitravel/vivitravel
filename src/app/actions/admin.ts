@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendApprovalEmail, sendRejectionEmail } from "@/lib/email";
+import { resolveProviderEmail } from "@/lib/provider-mail";
 import { SITE_TEXT_DEFAULTS } from "@/lib/types";
 
 async function requireAdmin() {
@@ -19,14 +20,14 @@ async function requireAdmin() {
 // ── Publicaciones ──────────────────────────────────────────────
 
 // Avisa al prestador que su publicación se aprobó o se rechazó. Si el mail falla, no frena nada.
-// Devuelve si el mail salió.
+// Devuelve true si el mail salió, false si no se pudo mandar y null si no correspondía mandar ninguno.
 async function notifyProvider(
   supabase: ReturnType<typeof createAdminClient>,
   listingId: string,
   status: string,
   rejectionReason?: string,
-) {
-  if (status !== "published" && status !== "rejected") return false;
+): Promise<boolean | null> {
+  if (status !== "published" && status !== "rejected") return null;
   const { data: listing } = await supabase
     .from("listings")
     .select("title, slug, providers(email, owner_id)")
@@ -35,13 +36,10 @@ async function notifyProvider(
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const provider = listing ? (listing as any).providers : null;
-  // El mail de contacto del perfil es opcional: si no está, va al de la cuenta.
-  let email: string | null = provider?.email ?? null;
-  if (!email && provider?.owner_id) {
-    const { data: owner } = await supabase.auth.admin.getUserById(provider.owner_id);
-    email = owner.user?.email ?? null;
-  }
-  if (!listing || !email) return false;
+  // Publicación editorial (sin prestador): no hay a quién avisar.
+  if (!listing || !provider) return null;
+  const email = await resolveProviderEmail(supabase, provider);
+  if (!email) return false;
 
   let send;
   if (status === "published") {
@@ -49,7 +47,7 @@ async function notifyProvider(
   } else if (rejectionReason) {
     send = sendRejectionEmail({ to: email, listingTitle: listing.title, reason: rejectionReason });
   } else {
-    return false;
+    return null;
   }
   try {
     const { error } = await send;
@@ -137,8 +135,8 @@ export async function setListingStatus(
   const mailed = await notifyProvider(supabase, listingId, status, reason);
   return {
     ok: true,
-    warning: !mailed,
-    message: `${done} ${mailed ? "Le avisamos al prestador por mail." : "No pudimos mandarle el mail al prestador: avisale vos."}`,
+    warning: mailed !== true,
+    message: `${done} ${mailed === true ? "Le avisamos al prestador por mail." : "No pudimos mandarle el mail al prestador: avisale vos."}`,
   };
 }
 
@@ -275,9 +273,9 @@ export async function updateListing(listingId: string, formData: FormData) {
     if (staleError) throw new Error(staleError.message);
   }
 
-  if (statusChanged) await notifyProvider(supabase, listingId, String(fields.status));
+  const mailed = statusChanged ? await notifyProvider(supabase, listingId, String(fields.status)) : null;
   revalidatePath("/admin/publicaciones");
-  redirect(`/admin/publicaciones/${listingId}/editar?guardado=1`);
+  redirect(`/admin/publicaciones/${listingId}/editar?guardado=1${mailed === false ? "&sinmail=1" : ""}`);
 }
 
 // Cambia el estado de varias publicaciones a la vez (checkboxes de la lista del admin).
@@ -287,6 +285,7 @@ export async function bulkSetListingStatus(formData: FormData) {
   const status = String(formData.get("bulk_status") ?? "");
   const back = String(formData.get("back") ?? "/admin/publicaciones");
   let skipped = 0;
+  let mailFailed = 0;
   if (ids.length && ["published", "draft", "paused"].includes(status)) {
     const supabase = createAdminClient();
     let target = ids;
@@ -308,13 +307,15 @@ export async function bulkSetListingStatus(formData: FormData) {
         .in("id", target);
       if (error) throw new Error(error.message);
       // Mismo mail de "aprobada" que al publicar de a una: solo a prestadores a los que se les aprueba algo en revisión o pausado.
-      await Promise.all(toNotify.map((id) => notifyProvider(supabase, id, "published")));
+      const sent = await Promise.all(toNotify.map((id) => notifyProvider(supabase, id, "published")));
+      mailFailed = sent.filter((ok) => ok === false).length;
     }
   }
   revalidatePath("/admin/publicaciones");
   revalidatePath("/admin");
   const dest = back.startsWith("/admin/publicaciones") ? back : "/admin/publicaciones";
-  redirect(skipped ? `${dest}${dest.includes("?") ? "&" : "?"}omitidas=${skipped}` : dest);
+  const extra = [skipped ? `omitidas=${skipped}` : "", mailFailed ? `sinmail=${mailFailed}` : ""].filter(Boolean).join("&");
+  redirect(extra ? `${dest}${dest.includes("?") ? "&" : "?"}${extra}` : dest);
 }
 
 // ── Fotos de publicaciones (editoriales) ──────────────────────

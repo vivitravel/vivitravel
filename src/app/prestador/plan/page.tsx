@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyProvider } from "@/lib/provider-data";
 import { createClient } from "@/lib/supabase/server";
+import { getSiteSettings } from "@/lib/data";
+import { whatsappLink } from "@/lib/format";
 import { PaymentHistory } from "@/app/admin/prestadores/[id]/PlanViews";
 import type { SubscriptionRow } from "@/lib/subscription-format";
 import { PaymentOptions, type PayablePlan } from "./PaymentOptions";
@@ -19,6 +21,10 @@ export default async function PlanPage() {
   if (!provider) redirect("/prestador/onboarding");
 
   const supabase = await createClient();
+  const settings = await getSiteSettings();
+  const contactHref = settings.whatsapp_number
+    ? whatsappLink(settings.whatsapp_number, "Hola VIVITRAVELS, quiero consultar cómo pagar mi plan.")
+    : null;
   const [{ data: sub }, { data: history }, { data: payable }] = await Promise.all([
     supabase
       .from("subscriptions")
@@ -99,7 +105,7 @@ export default async function PlanPage() {
       )}
       </div>
 
-      <PaymentOptions plans={(payable ?? []) as PayablePlan[]} currentPlanId={sub?.plan_id ?? null} />
+      <PaymentOptions plans={(payable ?? []) as PayablePlan[]} currentPlanId={sub?.plan_id ?? null} contactHref={contactHref} />
       <PaymentHistory rows={(history ?? []) as unknown as SubscriptionRow[]} />
     </div>
   );

@@ -63,6 +63,7 @@ async function Content({ params }: { params: Params }) {
   const activeListings = (listings ?? []).filter((l) => l.status === "published" || l.status === "in_review").length;
   // Las que pausó el admin o el propio prestador no se reactivan solas al renovar el plan.
   const pausedListings = (listings ?? []).filter((l) => l.status === "paused" && !l.needs_review && !l.paused_by_owner).length;
+  const allPaused = (listings ?? []).filter((l) => l.status === "paused").length;
   const defaultPlan =
     planOptions.find((p) => p.id === current?.plan_id && !p.is_free) ?? planOptions.find((p) => !p.is_free) ?? planOptions[0];
 
@@ -118,7 +119,7 @@ async function Content({ params }: { params: Params }) {
         <ListingLinks listings={listings ?? []} />
       </section>
 
-      <CurrentPlan current={current} now={now.getTime()} activeListings={activeListings} pausedListings={pausedListings} />
+      <CurrentPlan current={current} now={now.getTime()} activeListings={activeListings} pausedListings={pausedListings} allPaused={allPaused} />
 
       {defaultPlan && (
         <AssignPlanForm

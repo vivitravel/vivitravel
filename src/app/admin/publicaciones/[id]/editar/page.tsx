@@ -55,6 +55,11 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
           <CheckCircle2 size={18} aria-hidden /> Cambios guardados.
         </p>
       )}
+      {sp.sinmail === "1" && (
+        <p className="rounded-xl bg-orange/10 px-4 py-3 text-sm text-navy" role="status">
+          No pudimos mandarle el mail de aviso al prestador: avisale vos, o revisá que el envío de mails esté bien configurado.
+        </p>
+      )}
 
       <MediaManager listingId={id} title={l.title} media={media ?? []} />
 
