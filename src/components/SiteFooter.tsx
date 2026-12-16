@@ -1,11 +1,14 @@
 import Link from "next/link";
-import { Mail } from "lucide-react";
+import { Heart, Mail } from "lucide-react";
 import { getSiteSettings } from "@/lib/data";
 import { externalUrl, whatsappLink } from "@/lib/format";
 import { Facebook, Instagram, TikTok, WhatsApp, YouTube } from "./icons";
 import { Logo } from "./Logo";
 
 const linkCls = "block text-white/80 hover:text-white";
+
+// Año de publicación del sitio (la página se genera una vez, así que no se calcula).
+const COPYRIGHT_YEAR = 2026;
 
 export async function SiteFooter() {
   const s = await getSiteSettings();
@@ -92,6 +95,21 @@ export async function SiteFooter() {
 
       <div className="border-t border-white/15 px-4 py-4 text-center text-xs tracking-[0.2em] text-white/70">
         {s.footer_motto}
+      </div>
+
+      <div className="border-t border-white/15 px-4 py-4 text-center text-xs text-white/70">
+        <p>
+          Copyright © {COPYRIGHT_YEAR} {s.legal_name || "Vivitravels"} | Desarrollado por{" "}
+          <a
+            href="https://globalalora.com/"
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center gap-1 font-semibold text-white/90 hover:text-white hover:underline"
+          >
+            Global Alora
+            <Heart size={12} fill="currentColor" className="text-orange" aria-hidden />
+          </a>
+        </p>
       </div>
     </footer>
   );

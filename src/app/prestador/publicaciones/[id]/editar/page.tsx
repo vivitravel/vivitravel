@@ -3,7 +3,7 @@ export const instant = false;
 import { redirect, notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/auth";
-import { getMyProvider, getMyListingById, getMyPhotoLimit } from "@/lib/provider-data";
+import { getMyProvider, getMyListingById, getMyMediaLimits } from "@/lib/provider-data";
 import { mediaUrl } from "@/lib/format";
 import { getCategories, getDestinations } from "@/lib/data";
 import { PublicacionForm } from "../../PublicacionForm";
@@ -31,11 +31,11 @@ export default async function EditarPage({ params, searchParams }: Props) {
   const provider = await getMyProvider();
   if (!provider) redirect("/prestador/onboarding");
 
-  const [listing, categories, destinations, maxPhotos] = await Promise.all([
+  const [listing, categories, destinations, limits] = await Promise.all([
     getMyListingById(id, provider.id),
     getCategories(),
     getDestinations(),
-    getMyPhotoLimit(provider.id),
+    getMyMediaLimits(provider.id),
   ]);
 
   if (!listing) notFound();
@@ -73,7 +73,7 @@ export default async function EditarPage({ params, searchParams }: Props) {
           <p className="mt-1">Hacé los cambios y tocá “Enviar para revisión” en el último paso.</p>
         </div>
       )}
-      <PublicacionForm categories={categories} destinations={destinations} providerId={provider.id} maxPhotos={maxPhotos} initial={initial} />
+      <PublicacionForm categories={categories} destinations={destinations} providerId={provider.id} maxPhotos={limits.photos} maxVideos={limits.videos} initial={initial} />
     </div>
   );
 }

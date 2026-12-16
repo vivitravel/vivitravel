@@ -17,7 +17,7 @@ export async function SearchForm({
   const [locations, categories] = await Promise.all([getSearchLocations(), getCategories()]);
 
   return (
-    <form action="/buscar" className={`grid gap-3 ${compact ? "md:grid-cols-4" : "md:grid-cols-[1fr_1fr_1fr_auto]"}`}>
+    <form action="/buscar" className={`grid gap-3 ${compact ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]"}`}>
       <label className="relative col-span-full block">
         <span className="sr-only">¿Qué estás buscando?</span>
         <Search size={18} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -42,7 +42,7 @@ export async function SearchForm({
           ))}
         </select>
       </label>
-      <button type="submit" className="btn btn-secondary">
+      <button type="submit" className={`btn btn-secondary ${compact ? "sm:col-span-full" : "sm:col-span-full lg:col-span-1"}`}>
         <Search size={18} aria-hidden /> Buscar
       </button>
     </form>

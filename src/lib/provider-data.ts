@@ -135,10 +135,19 @@ export async function hasActivePlan(providerId: string): Promise<boolean> {
 
 /** Fotos por publicación del plan vigente. Sin plan vigente vale el tope del Gratuito (igual que la base). */
 export async function getMyPhotoLimit(providerId: string): Promise<number> {
+  return (await getMyMediaLimits(providerId)).photos;
+}
+
+/** Videos por publicación del plan vigente (el Gratuito no incluye). */
+export async function getMyVideoLimit(providerId: string): Promise<number> {
+  return (await getMyMediaLimits(providerId)).videos;
+}
+
+export async function getMyMediaLimits(providerId: string): Promise<{ photos: number; videos: number }> {
   const supabase = await createClient();
   const { data: subs } = await supabase
     .from("subscriptions")
-    .select("expires_at, plans(reference_price_ars, max_photos_per_listing)")
+    .select("expires_at, plans(reference_price_ars, max_photos_per_listing, max_videos_per_listing)")
     .eq("provider_id", providerId)
     .eq("status", "active");
   const now = Date.now();
@@ -146,13 +155,13 @@ export async function getMyPhotoLimit(providerId: string): Promise<number> {
   const current = ((subs ?? []) as any[])
     .filter((s) => s.plans && (!s.expires_at || new Date(s.expires_at).getTime() > now))
     .sort((a, b) => Number(b.plans.reference_price_ars ?? 0) - Number(a.plans.reference_price_ars ?? 0))[0];
-  if (current) return current.plans.max_photos_per_listing ?? 0;
+  if (current) return { photos: current.plans.max_photos_per_listing ?? 0, videos: current.plans.max_videos_per_listing ?? 0 };
 
   const { data: free } = await supabase
     .from("plans")
-    .select("max_photos_per_listing")
+    .select("max_photos_per_listing, max_videos_per_listing")
     .eq("is_free", true)
     .limit(1)
     .maybeSingle();
-  return free?.max_photos_per_listing ?? 0;
+  return { photos: free?.max_photos_per_listing ?? 0, videos: free?.max_videos_per_listing ?? 0 };
 }

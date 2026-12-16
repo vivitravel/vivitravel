@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { inArgentina } from "@/lib/geo";
 import { attributeRows } from "@/lib/attribute-rows";
-import { hasActivePlan } from "@/lib/provider-data";
+import { hasActivePlan, getMyVideoLimit } from "@/lib/provider-data";
 
 function generateSlug(title: string): string {
   const base = title
@@ -112,7 +112,7 @@ export async function saveListing(formData: FormData): Promise<SaveListingError 
   const coords = latText && lngText ? { lat: Number(latText), lng: Number(lngText) } : null;
   if (coords && !inArgentina(coords)) return { error: "La ubicación del mapa tiene que estar en Argentina." };
 
-  const listingFields = {
+  const listingFields: Record<string, unknown> = {
     provider_id: provider.id,
     category_id,
     destination_id: String(formData.get("destination_id") ?? "") || null,
@@ -127,6 +127,8 @@ export async function saveListing(formData: FormData): Promise<SaveListingError 
     price_unit: String(formData.get("price_unit") ?? "other"),
     video_url: String(formData.get("video_url") ?? "").trim() || null,
   };
+  // Sin video en el plan no se agrega uno nuevo (el que ya tenía se conserva y se puede ver, no cambiar).
+  if ((await getMyVideoLimit(provider.id)) < 1) delete listingFields.video_url;
 
   let savedListingId = listingId;
 

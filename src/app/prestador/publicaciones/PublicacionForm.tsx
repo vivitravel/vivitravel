@@ -34,6 +34,8 @@ type Props = {
   providerId: string;
   /** Fotos por publicación que permite el plan vigente. */
   maxPhotos: number;
+  /** Videos por publicación que permite el plan vigente (0 = sin video). */
+  maxVideos: number;
   initial?: {
     id: string;
     status: string;
@@ -61,7 +63,7 @@ export function PublicacionForm(props: Props) {
   return <Form key={version} {...props} onReset={() => setVersion((v) => v + 1)} />;
 }
 
-function Form({ categories, destinations, providerId, maxPhotos, initial, onReset }: Props & { onReset: () => void }) {
+function Form({ categories, destinations, providerId, maxPhotos, maxVideos, initial, onReset }: Props & { onReset: () => void }) {
   const router = useRouter();
   const sent = useRef(false);
   const leftAfterSend = useRef(false);
@@ -215,7 +217,7 @@ function Form({ categories, destinations, providerId, maxPhotos, initial, onRese
       fd.append("lng", coords ? String(coords.lng) : "");
       fd.append("price_from", priceFrom);
       fd.append("price_unit", priceUnit);
-      fd.append("video_url", videoUrl);
+      if (maxVideos > 0) fd.append("video_url", videoUrl);
       fd.append("submit_action", submitAction);
 
       for (const [key, val] of Object.entries(attrValues)) {
@@ -407,6 +409,13 @@ function Form({ categories, destinations, providerId, maxPhotos, initial, onRese
 
             <hr className="border-border-soft" />
             <p className="font-semibold text-navy">Video</p>
+            {maxVideos < 1 ? (
+              <p className="text-sm text-muted">
+                Tu plan actual no incluye video.{" "}
+                <Link href="/prestador/plan" className="font-semibold text-turquoise underline">Mejorá tu plan</Link>{" "}
+                para mostrar uno en tu publicación.
+              </p>
+            ) : (
             <div className={lbl}>
               <span className={lblTxt}>Link de YouTube o Instagram</span>
               <input
@@ -418,6 +427,7 @@ function Form({ categories, destinations, providerId, maxPhotos, initial, onRese
               />
               <span className="text-xs text-muted">El video se va a mostrar en la ficha de tu publicación.</span>
             </div>
+            )}
           </div>
         )}
 
