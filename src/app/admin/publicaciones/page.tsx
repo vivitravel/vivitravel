@@ -47,7 +47,7 @@ async function getListings(status: string | undefined, q: string) {
   );
 }
 
-type Props = { searchParams: Promise<{ status?: string; q?: string }> };
+type Props = { searchParams: Promise<{ status?: string; q?: string; omitidas?: string }> };
 
 export default async function PublicacionesPage({ searchParams }: Props) {
   await connection();
@@ -98,6 +98,13 @@ export default async function PublicacionesPage({ searchParams }: Props) {
           </Link>
         ))}
       </div>
+
+      {Number(params.omitidas) > 0 && (
+        <p role="status" className="rounded-xl bg-orange/10 px-4 py-3 text-sm text-navy">
+          No se {Number(params.omitidas) === 1 ? "publicó 1 borrador" : `publicaron ${params.omitidas} borradores`} de prestadores:
+          todavía no los enviaron a revisión. Las demás sí se publicaron.
+        </p>
+      )}
 
       <p role="status" className="text-sm text-muted">
         {found.length} {found.length === 1 ? "publicación" : "publicaciones"}

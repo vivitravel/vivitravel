@@ -286,17 +286,31 @@ export async function bulkSetListingStatus(formData: FormData) {
   const ids = formData.getAll("ids").map(String).filter(Boolean);
   const status = String(formData.get("bulk_status") ?? "");
   const back = String(formData.get("back") ?? "/admin/publicaciones");
+  let skipped = 0;
   if (ids.length && ["published", "draft", "paused"].includes(status)) {
     const supabase = createAdminClient();
-    const { error } = await supabase
-      .from("listings")
-      .update({ status, ...(status === "paused" ? { needs_review: true } : {}) })
-      .in("id", ids);
-    if (error) throw new Error(error.message);
+    let target = ids;
+    if (status === "published") {
+      // Un borrador de un prestador es algo que todavía no envió a revisión: publicarlo
+      // en tanda lo aprobaría sin que él lo pida ni se le avise. Se saltea.
+      const { data: rows, error: readError } = await supabase.from("listings").select("id, status, provider_id").in("id", ids);
+      if (readError) throw new Error(readError.message);
+      const unsent = new Set((rows ?? []).filter((r) => r.provider_id && r.status === "draft").map((r) => r.id));
+      skipped = unsent.size;
+      target = ids.filter((id) => !unsent.has(id));
+    }
+    if (target.length) {
+      const { error } = await supabase
+        .from("listings")
+        .update({ status, ...(status === "paused" ? { needs_review: true } : {}), ...(status === "published" ? { rejection_reason: null } : {}) })
+        .in("id", target);
+      if (error) throw new Error(error.message);
+    }
   }
   revalidatePath("/admin/publicaciones");
   revalidatePath("/admin");
-  redirect(back.startsWith("/admin/publicaciones") ? back : "/admin/publicaciones");
+  const dest = back.startsWith("/admin/publicaciones") ? back : "/admin/publicaciones";
+  redirect(skipped ? `${dest}${dest.includes("?") ? "&" : "?"}omitidas=${skipped}` : dest);
 }
 
 // ── Fotos de publicaciones (editoriales) ──────────────────────
