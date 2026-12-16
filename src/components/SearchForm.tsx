@@ -42,7 +42,7 @@ export async function SearchForm({
           ))}
         </select>
       </label>
-      <button type="submit" className={`btn btn-secondary ${compact ? "sm:col-span-full" : "sm:col-span-full lg:col-span-1"}`}>
+      <button type="submit" className="btn btn-secondary">
         <Search size={18} aria-hidden /> Buscar
       </button>
     </form>
