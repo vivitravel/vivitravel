@@ -10,7 +10,7 @@ type SearchParams = Promise<{ error?: string }>;
 export default function RecoverPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-16">
-      <div className="w-full max-w-sm">
+      <div className="anim-fade-up w-full max-w-sm">
         <h1 className="mb-2 text-2xl font-bold text-navy">Recuperá tu contraseña</h1>
         <p className="mb-6 text-sm text-navy/60">
           Escribí el email de tu cuenta y te mandamos un link para elegir una nueva.

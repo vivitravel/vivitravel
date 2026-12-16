@@ -170,7 +170,7 @@ async function Content({ params }: Pick<Props, "params">) {
 
       <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
-          <section aria-label="Fotos">
+          <section aria-label="Fotos" className="anim-fade-up">
             {l.media.length ? (
               <ListingGallery
                 photos={l.media.map((m) => ({ src: mediaUrl(m.storage_path)!, alt: m.alt_text ?? l.title }))}
@@ -183,14 +183,14 @@ async function Content({ params }: Pick<Props, "params">) {
           </section>
 
           {l.description && (
-            <section>
+            <section className="reveal">
               <h2 className="mb-2 text-xl font-bold">Descripción</h2>
               <p className="whitespace-pre-line leading-relaxed">{l.description}</p>
             </section>
           )}
 
           {videos.length > 0 && (
-            <section>
+            <section className="reveal">
               <h2 className="mb-3 text-xl font-bold">{videos.length > 1 ? "Videos" : "Video"}</h2>
               <div className="space-y-4">
                 {videos.map((url, i) => {
@@ -228,14 +228,14 @@ async function Content({ params }: Pick<Props, "params">) {
           )}
 
           {l.attributes.length > 0 && (
-            <section>
+            <section className="reveal">
               <h2 className="mb-3 text-xl font-bold">Características y servicios</h2>
               <ul className="grid gap-2 sm:grid-cols-2">
                 {l.attributes.map((a) => {
                   const text = renderValue(a.value);
                   if (text === undefined) return null;
                   return (
-                    <li key={a.label} className="rounded-xl bg-surface px-3 py-2 text-sm">
+                    <li key={a.label} className="rounded-xl bg-surface px-3 py-2 text-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md">
                       <span className="font-semibold">{a.label}</span>
                       {text ? <span className="text-muted">: {text}</span> : null}
                     </li>
@@ -246,7 +246,7 @@ async function Content({ params }: Pick<Props, "params">) {
           )}
 
           {(l.hours || l.official_url) && (
-            <section>
+            <section className="reveal">
               <h2 className="mb-3 text-xl font-bold">Datos útiles</h2>
               <ul className="space-y-2 text-sm">
                 {l.hours && (
@@ -270,7 +270,7 @@ async function Content({ params }: Pick<Props, "params">) {
             </section>
           )}
 
-          <section>
+          <section className="reveal">
             <h2 className="mb-2 text-xl font-bold">Ubicación</h2>
             <p className="mb-3 flex items-start gap-2">
               <MapPin size={18} className="mt-0.5 shrink-0 text-turquoise" aria-hidden />
@@ -297,7 +297,7 @@ async function Content({ params }: Pick<Props, "params">) {
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <div className="space-y-4 rounded-card border border-border-soft p-5 shadow-sm">
+          <div className="anim-fade-up space-y-4 rounded-card border border-border-soft p-5 shadow-sm" style={{ "--d": 2 } as React.CSSProperties}>
             {l.category && (
               <p className="text-xs font-semibold uppercase tracking-wider text-turquoise">{l.category.name}</p>
             )}

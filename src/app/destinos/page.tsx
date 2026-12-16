@@ -24,8 +24,8 @@ async function DestinationGrid() {
   const destinations = await getDestinations();
   return (
     <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
-      {destinations.map((d) => (
-        <li key={d.id}>
+      {destinations.map((d, i) => (
+        <li key={d.id} className="anim-fade-up" style={{ "--d": Math.min(i, 8) } as React.CSSProperties}>
           <DestinationCard destination={d} />
         </li>
       ))}

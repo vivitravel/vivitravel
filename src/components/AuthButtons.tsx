@@ -9,7 +9,7 @@ export async function AuthButtons() {
 
   return (
     <div className="flex items-center gap-2 sm:gap-3">
-      <Link href="/login" className="hidden text-sm font-semibold text-turquoise hover:underline sm:inline">
+      <Link href="/login" className="link-grow hidden pb-0.5 text-sm font-semibold text-turquoise sm:inline">
         Entrá
       </Link>
       <Link

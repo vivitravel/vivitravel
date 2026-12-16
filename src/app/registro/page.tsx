@@ -18,7 +18,7 @@ export default async function RegistroPage({ searchParams }: Props) {
   if (!tipo) {
     return (
       <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-16">
-        <div className="w-full max-w-2xl">
+        <div className="anim-fade-up w-full max-w-2xl">
           <h1 className="mb-2 text-center text-3xl font-bold text-navy">
             ¿Cómo querés registrarte?
           </h1>
@@ -31,7 +31,8 @@ export default async function RegistroPage({ searchParams }: Props) {
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {/* Viajero */}
-            <div className="flex flex-col rounded-2xl border border-border-soft bg-white p-8 shadow-sm">
+            <div className="anim-fade-up" style={{ "--d": 1 } as React.CSSProperties}>
+            <div className="card-hover flex h-full flex-col rounded-2xl border border-border-soft bg-white p-8 shadow-sm">
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-turquoise/10 text-turquoise">
                 <Compass size={24} />
               </div>
@@ -46,9 +47,11 @@ export default async function RegistroPage({ searchParams }: Props) {
                 Registrarme como viajero
               </Link>
             </div>
+            </div>
 
             {/* Prestador */}
-            <div className="flex flex-col rounded-2xl border-2 border-navy bg-navy p-8 shadow-xl">
+            <div className="anim-fade-up" style={{ "--d": 2 } as React.CSSProperties}>
+            <div className="card-hover flex h-full flex-col rounded-2xl border-2 border-navy bg-navy p-8 shadow-xl">
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-orange">
                 <MapPin size={24} />
               </div>
@@ -63,6 +66,7 @@ export default async function RegistroPage({ searchParams }: Props) {
                 Publicar mi negocio
               </Link>
             </div>
+            </div>
           </div>
         </div>
       </main>
@@ -74,7 +78,7 @@ export default async function RegistroPage({ searchParams }: Props) {
 
   return (
     <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-16">
-      <div className="w-full max-w-sm">
+      <div className="anim-fade-up w-full max-w-sm">
         <Link
           href={withNext("/registro", next)}
           className="mb-6 inline-flex items-center gap-1 text-sm text-navy/50 hover:text-navy"

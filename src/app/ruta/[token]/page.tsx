@@ -50,8 +50,8 @@ export default async function RutaPublicaPage({
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
-      <div className="mb-8 text-center">
-        <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-turquoise/15">
+      <div className="anim-fade-up mb-8 text-center">
+        <div className="anim-pop mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-turquoise/15">
           <MapPin size={24} className="text-turquoise" />
         </div>
         <h1 className="text-2xl font-bold text-navy">{trip.title}</h1>
@@ -76,7 +76,7 @@ export default async function RutaPublicaPage({
       ) : (
         <div className="space-y-8">
           {dayNumbers.map((day) => (
-            <section key={day}>
+            <section key={day} className="reveal">
               <h2 className="mb-3 text-sm font-bold uppercase tracking-widest text-turquoise">Día {day}</h2>
               <ul className="space-y-3">
                 {days[day].map((item) => {

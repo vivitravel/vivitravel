@@ -22,9 +22,9 @@ async function LoginLink({ searchParams }: Props) {
 export default function ConfirmacionPage({ searchParams }: Props) {
   return (
     <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-16">
-      <div className="w-full max-w-sm text-center">
+      <div className="anim-fade-up w-full max-w-sm text-center">
         <div className="mb-6 flex justify-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-surface text-4xl">
+          <div className="anim-scale-in flex h-16 w-16 items-center justify-center rounded-full bg-surface text-4xl" style={{ "--d": 2 } as React.CSSProperties}>
             ✉️
           </div>
         </div>

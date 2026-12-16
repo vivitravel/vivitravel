@@ -46,9 +46,9 @@ export default async function PlanesPage() {
     <main className="min-h-screen bg-surface">
       {/* Hero */}
       <section className="bg-navy px-4 py-16 text-center">
-        <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-turquoise">Para prestadores</p>
-        <h1 className="mb-4 text-4xl font-bold text-white">{settings.planes_title}</h1>
-        <p className="mx-auto max-w-xl text-lg text-white/70">
+        <p className="anim-fade-up mb-2 text-sm font-semibold uppercase tracking-widest text-turquoise">Para prestadores</p>
+        <h1 className="anim-fade-up mb-4 text-4xl font-bold text-white" style={{ "--d": 1 } as React.CSSProperties}>{settings.planes_title}</h1>
+        <p className="anim-fade-up mx-auto max-w-xl text-lg text-white/70" style={{ "--d": 2 } as React.CSSProperties}>
           {settings.planes_subtitle}
         </p>
       </section>
@@ -56,13 +56,15 @@ export default async function PlanesPage() {
       {/* Cards */}
       <section className="mx-auto max-w-6xl px-4 py-14">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {plans.map((plan) => {
+          {plans.map((plan, i) => {
             const isPopular = plan.name === "Premium";
             return (
+              <div key={plan.id} className="anim-fade-up" style={{ "--d": i + 2 } as React.CSSProperties}>
               <div
-                key={plan.id}
-                className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-sm transition-shadow hover:shadow-md ${
-                  isPopular ? "border-turquoise ring-2 ring-turquoise/30" : "border-border-soft"
+                className={`card-hover relative flex h-full flex-col rounded-2xl border bg-white p-6 shadow-sm ${
+                  isPopular
+                    ? "border-turquoise ring-2 ring-turquoise/30 hover:ring-4 hover:shadow-[0_18px_40px_-12px_rgba(0,180,200,0.45)]"
+                    : "border-border-soft hover:border-turquoise/50"
                 }`}
               >
                 {isPopular && (
@@ -132,12 +134,13 @@ export default async function PlanesPage() {
                   {plan.is_free ? "Registrarme gratis" : "Registrarme"}
                 </ProviderCta>
               </div>
+              </div>
             );
           })}
         </div>
 
         {/* Fine print */}
-        <p className="mt-10 text-center text-sm text-muted">
+        <p className="reveal mt-10 text-center text-sm text-muted">
           {settings.planes_fine_print}
           {contactHref && (
             <>
@@ -156,7 +159,7 @@ export default async function PlanesPage() {
       </section>
 
       {/* CTA bottom */}
-      <section className="border-t border-border-soft bg-white py-14 text-center">
+      <section className="reveal border-t border-border-soft bg-white py-14 text-center">
         <h2 className="mb-3 text-2xl font-bold text-navy">¿Ya tenés una cuenta?</h2>
         <p className="mb-6 text-muted">Entrá a tu portal de prestador y gestioná tus publicaciones.</p>
         <Link href="/prestador" className="btn-secondary inline-block rounded-xl px-8 py-3 text-sm font-bold">

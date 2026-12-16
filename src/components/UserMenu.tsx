@@ -42,7 +42,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-50 mt-2 w-48 rounded-xl border border-border-soft bg-white p-1 shadow-lg">
+          <div className="menu-in absolute right-0 z-50 mt-2 w-48 rounded-xl border border-border-soft bg-white p-1 shadow-lg">
             {user.rol === "admin" && (
               <Link href="/admin" onClick={() => setOpen(false)} className={menuItem}>
                 <ShieldCheck size={14} /> Administración

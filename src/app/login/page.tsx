@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Iniciá sesión" };
 export default function LoginPage() {
   return (
     <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-16">
-      <div className="w-full max-w-sm">
+      <div className="anim-fade-up w-full max-w-sm">
         <h1 className="mb-2 text-2xl font-bold text-navy">Iniciá sesión</h1>
         <p className="mb-6 text-sm text-navy/60">
           Ingresá tanto si sos <strong className="text-navy">viajero</strong> como si sos <strong className="text-navy">prestador</strong>. Te llevamos a tu panel automáticamente.

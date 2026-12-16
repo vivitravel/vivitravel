@@ -39,7 +39,7 @@ export function LoginForm() {
           type="email"
           autoComplete="email"
           required
-          className="rounded-lg border border-border-soft bg-white px-4 py-2.5 text-sm text-navy outline-none focus:border-turquoise focus:ring-2 focus:ring-turquoise/20"
+          className="rounded-lg border border-border-soft bg-white px-4 py-2.5 text-sm text-navy outline-none transition duration-200 focus:border-turquoise focus:ring-4 focus:ring-turquoise/15"
           placeholder="tu@email.com"
         />
       </div>
@@ -54,7 +54,7 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           required
-          className="rounded-lg border border-border-soft bg-white px-4 py-2.5 text-sm text-navy outline-none focus:border-turquoise focus:ring-2 focus:ring-turquoise/20"
+          className="rounded-lg border border-border-soft bg-white px-4 py-2.5 text-sm text-navy outline-none transition duration-200 focus:border-turquoise focus:ring-4 focus:ring-turquoise/15"
           placeholder="••••••••"
         />
       </div>

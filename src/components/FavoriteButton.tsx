@@ -51,14 +51,14 @@ export function FavoriteButton({
                 ? "border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
                 : "border-border-soft bg-white text-navy hover:bg-surface"
             }`
-          : `flex h-8 w-8 items-center justify-center rounded-full bg-white/90 shadow transition-colors hover:bg-white ${
+          : `flex h-8 w-8 items-center justify-center rounded-full bg-white/90 shadow transition-[transform,background-color] duration-200 hover:scale-110 hover:bg-white active:scale-95 ${
               pending ? "opacity-60" : ""
             }`
       }
     >
       <Heart
         size={isDetail ? 16 : 15}
-        className={favorited ? "fill-red-500 text-red-500" : "text-muted"}
+        className={favorited ? `fill-red-500 text-red-500 ${pending ? "anim-pop" : ""}` : "text-muted"}
       />
       {isDetail && <span>{favorited ? "Guardado" : "Guardar"}</span>}
     </button>

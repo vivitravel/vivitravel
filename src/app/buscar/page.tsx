@@ -83,7 +83,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
   };
 
   const input =
-    "w-full rounded-xl border border-border-soft bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan";
+    "w-full rounded-xl border border-border-soft bg-white px-3 py-2 text-sm transition-shadow focus:outline-none focus:ring-2 focus:ring-cyan";
 
   return (
     <div className="grid gap-x-6 gap-y-5 lg:grid-cols-[260px_1fr] lg:grid-rows-[auto_1fr]">
@@ -212,14 +212,14 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
             <Link
               href={withView("listado")}
               aria-current={vista === "listado"}
-              className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm ${vista === "listado" ? "bg-turquoise text-white" : "border border-border-soft"}`}
+              className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm transition-colors duration-200 ${vista === "listado" ? "bg-turquoise text-white" : "border border-border-soft"}`}
             >
               <List size={16} aria-hidden /> Listado
             </Link>
             <Link
               href={withView("galeria")}
               aria-current={vista === "galeria"}
-              className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm ${vista === "galeria" ? "bg-turquoise text-white" : "border border-border-soft"}`}
+              className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm transition-colors duration-200 ${vista === "galeria" ? "bg-turquoise text-white" : "border border-border-soft"}`}
             >
               <LayoutGrid size={16} aria-hidden /> Galería
             </Link>
@@ -228,14 +228,18 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
 
         {listings.length ? (
           <ul className={vista === "galeria" ? "grid gap-5 sm:grid-cols-2 xl:grid-cols-3" : "space-y-4"}>
-            {listings.map((l) => (
-              <li key={l.id}>
+            {listings.map((l, i) => (
+              <li
+                key={l.id}
+                className={i < (vista === "galeria" ? 6 : 3) ? "anim-fade-up" : "reveal"}
+                style={{ "--d": i } as React.CSSProperties}
+              >
                 <ListingCard listing={l} layout={vista === "galeria" ? "grid" : "row"} isFavorited={favoriteIds.has(l.id)} />
               </li>
             ))}
           </ul>
         ) : (
-          <p className="rounded-card border border-dashed border-border-soft p-10 text-center text-muted">
+          <p className="anim-fade-in rounded-card border border-dashed border-border-soft p-10 text-center text-muted">
             No encontramos propuestas con esos filtros. Probá ampliar la búsqueda.
           </p>
         )}

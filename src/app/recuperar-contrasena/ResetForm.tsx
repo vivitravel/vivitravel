@@ -40,7 +40,7 @@ export function ResetForm({ linkError = false }: { linkError?: boolean }) {
           autoComplete="email"
           required
           placeholder="tu@email.com"
-          className="rounded-lg border border-border-soft bg-white px-4 py-2.5 text-sm text-navy outline-none focus:border-turquoise focus:ring-2 focus:ring-turquoise/20"
+          className="rounded-lg border border-border-soft bg-white px-4 py-2.5 text-sm text-navy outline-none transition duration-200 focus:border-turquoise focus:ring-4 focus:ring-turquoise/15"
         />
       </div>
       <button type="submit" disabled={pending} className="btn btn-primary mt-2 w-full text-sm disabled:opacity-60">

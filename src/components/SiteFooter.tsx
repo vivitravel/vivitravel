@@ -23,7 +23,7 @@ export async function SiteFooter() {
   return (
     <footer className="mt-16 bg-navy text-white print:hidden">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-4">
+        <div className="reveal space-y-4">
           <Logo light />
           <p className="text-sm text-white/80">{s.footer_tagline}</p>
           {socials.length > 0 && (
@@ -35,7 +35,7 @@ export async function SiteFooter() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`VIVITRAVELS en ${label}`}
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white hover:text-navy focus-visible:outline-3 focus-visible:outline-cyan"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition duration-300 hover:-translate-y-1 hover:bg-white hover:text-navy focus-visible:outline-3 focus-visible:outline-cyan"
                   >
                     <Icon size={18} aria-hidden />
                   </a>
@@ -44,18 +44,18 @@ export async function SiteFooter() {
             </ul>
           )}
         </div>
-        <div className="space-y-2 text-sm">
+        <div className="reveal space-y-2 text-sm">
           <p className="font-bold">Explorá</p>
           <Link className={linkCls} href="/destinos">Destinos</Link>
           <Link className={linkCls} href="/buscar">Todas las propuestas</Link>
         </div>
-        <div className="space-y-2 text-sm">
+        <div className="reveal space-y-2 text-sm">
           <p className="font-bold">Para prestadores</p>
           <Link className={linkCls} href="/publicar">Publicá tu negocio</Link>
           <Link className={linkCls} href="/planes">Ver planes</Link>
           <p className="pt-2 text-xs text-white/60">No gestionamos reservas. El contacto es directo con el prestador.</p>
         </div>
-        <div className="space-y-2 text-sm">
+        <div className="reveal space-y-2 text-sm">
           <p className="font-bold">Contacto</p>
           {s.whatsapp_number && (
             <a className={`${linkCls} flex items-center gap-2`} href={whatsappLink(s.whatsapp_number)} target="_blank" rel="noopener noreferrer">
@@ -125,7 +125,8 @@ export async function WhatsAppFloat() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Escribinos por WhatsApp"
-      className="fixed bottom-5 right-5 z-50 flex print:hidden h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_24px_-6px_rgba(9,43,77,0.45)] transition hover:scale-105 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+      style={{ "--d": 8 } as React.CSSProperties}
+      className="anim-scale-in fixed bottom-5 right-5 z-50 flex print:hidden h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_24px_-6px_rgba(9,43,77,0.45)] transition-[box-shadow,filter] duration-300 hover:shadow-[0_0_0_8px_rgba(37,211,102,0.25),0_8px_24px_-6px_rgba(9,43,77,0.45)] hover:brightness-110 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cyan"
     >
       <WhatsApp size={30} aria-hidden />
     </a>

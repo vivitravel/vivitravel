@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Elegí tu contraseña nueva", robots
 export default function NewPasswordPage() {
   return (
     <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-16">
-      <div className="w-full max-w-sm">
+      <div className="anim-fade-up w-full max-w-sm">
         <h1 className="mb-6 text-2xl font-bold text-navy">Elegí tu contraseña nueva</h1>
         <Suspense fallback={<p className="text-sm text-muted">Cargando…</p>}>
           <Guarded />

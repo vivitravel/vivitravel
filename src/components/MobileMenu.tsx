@@ -39,7 +39,7 @@ export function MobileMenu({ children }: { children: ReactNode }) {
         onClick={(e) => {
           if ((e.target as Element).closest("a")) ref.current?.removeAttribute("open");
         }}
-        className="absolute right-0 mt-2 flex w-56 flex-col rounded-xl border border-border-soft bg-white p-2 shadow-lg"
+        className="menu-in absolute right-0 mt-2 flex w-56 flex-col rounded-xl border border-border-soft bg-white p-2 shadow-lg"
       >
         {children}
       </nav>

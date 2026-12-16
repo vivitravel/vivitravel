@@ -62,3 +62,129 @@ h1, h2, h3 { font-weight: 700; }
 .btn-primary { background: var(--vt-orange); color: var(--vt-navy); }
 .btn-secondary { background: var(--vt-turquoise); color: #ffffff; }
 .btn-ghost { background: transparent; color: var(--vt-turquoise); border: 1px solid var(--vt-turquoise); }
+
+/* ───────────── Movimiento ─────────────
+   Todo en CSS (sin librerías ni JavaScript): no suma peso, no se desacomoda al cargar y
+   si el navegador no soporta algo, el contenido se ve igual, solo que sin animar.
+   Se apaga entero con "reducir movimiento" del sistema (ver el final). */
+:root {
+  --vt-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --vt-shadow-lift: 0 16px 32px -12px rgba(9, 43, 77, 0.35);
+}
+
+/* El estado final no fija transform ni opacity: así, al terminar, manda el estilo propio del
+   elemento (por ejemplo el levantado al pasar el mouse) y no queda una capa retenida. */
+@keyframes vt-fade-up {
+  from { opacity: 0; transform: translateY(24px); }
+}
+@keyframes vt-fade-in {
+  from { opacity: 0; }
+}
+@keyframes vt-scale-in {
+  from { opacity: 0; transform: scale(0.94); }
+}
+@keyframes vt-ken-burns {
+  from { transform: scale(1.12); }
+  to   { transform: scale(1); }
+}
+@keyframes vt-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+@keyframes vt-shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+@keyframes vt-pop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+/* Entrada al cargar la página. --d = orden (0, 1, 2…) para escalonar. */
+.anim-fade-up { animation: vt-fade-up 0.8s var(--vt-ease) backwards; animation-delay: calc(var(--d, 0) * 110ms); }
+.anim-fade-in { animation: vt-fade-in 0.9s ease-out backwards; animation-delay: calc(var(--d, 0) * 110ms); }
+.anim-scale-in { animation: vt-scale-in 0.7s var(--vt-ease) backwards; animation-delay: calc(var(--d, 0) * 110ms); }
+/* Foto de portada que se acomoda despacio, como una cámara que se aleja. */
+.anim-ken-burns { animation: vt-ken-burns 18s ease-out backwards; }
+.anim-float { animation: vt-float 5s ease-in-out infinite; }
+.anim-pop { animation: vt-pop 0.35s var(--vt-ease); }
+
+/* Aparece al llegar a la pantalla al hacer scroll. Solo donde el navegador lo soporta
+   (Chrome, Edge, Safari nuevo); en el resto el contenido queda visible y quieto. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: vt-fade-up linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 40%;
+  }
+  .reveal-scale {
+    animation: vt-scale-in linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 45%;
+  }
+  /* La barra de arriba gana sombra al bajar. */
+  .header-scroll {
+    animation: vt-header-shadow linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 90px;
+  }
+}
+@keyframes vt-header-shadow {
+  from { box-shadow: 0 0 0 rgba(9, 43, 77, 0); }
+  to   { box-shadow: 0 8px 24px -12px rgba(9, 43, 77, 0.28); }
+}
+
+/* Tarjetas: se levantan y la foto se acerca un poco. */
+.card-hover {
+  transition: transform 0.35s var(--vt-ease), box-shadow 0.35s var(--vt-ease), border-color 0.2s;
+}
+.card-hover:hover { transform: translateY(-6px); box-shadow: var(--vt-shadow-lift); }
+.card-media { overflow: hidden; }
+.card-media img { transition: transform 0.8s var(--vt-ease); }
+.card-hover:hover .card-media img,
+.card-media:hover img { transform: scale(1.07); }
+
+/* Flecha o ícono que se corre al pasar el mouse por el botón o enlace. */
+.nudge > svg:last-child { transition: transform 0.25s var(--vt-ease); }
+.nudge:hover > svg:last-child { transform: translateX(4px); }
+
+/* Subrayado que crece en los enlaces de navegación. */
+.link-grow {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 2px;
+  transition: background-size 0.3s var(--vt-ease);
+}
+.link-grow:hover, .link-grow:focus-visible { background-size: 100% 2px; }
+
+/* Botones: se levantan al pasar y se hunden al tocar. */
+.btn { transition: filter 0.15s, transform 0.2s var(--vt-ease), box-shadow 0.25s var(--vt-ease); }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -10px rgba(9, 43, 77, 0.45); }
+.btn:active { transform: translateY(0) scale(0.97); box-shadow: none; }
+
+/* Mientras carga: bloque gris que brilla en vez de un hueco vacío. */
+.skeleton {
+  background: linear-gradient(100deg, #e6eef5 30%, #f6fafd 50%, #e6eef5 70%) 0 0 / 200% 100%;
+  animation: vt-shimmer 1.6s linear infinite;
+  border-radius: 0.75rem;
+}
+
+/* Menús y desplegables entran suave. */
+.menu-in { animation: vt-scale-in 0.18s var(--vt-ease) backwards; transform-origin: top right; }
+
+/* Al imprimir o guardar en PDF no hay scroll: todo se ve completo y quieto. */
+@media print {
+  .reveal, .reveal-scale, .header-scroll,
+  .anim-fade-up, .anim-fade-in, .anim-scale-in, .anim-ken-burns { animation: none !important; }
+}
+
+/* Quien pide menos movimiento en su sistema no ve nada de esto. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal, .reveal-scale, .header-scroll { animation: none !important; }
+}

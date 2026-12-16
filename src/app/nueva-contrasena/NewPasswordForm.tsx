@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { updatePassword } from "@/app/actions/password";
 
 const input =
-  "rounded-lg border border-border-soft bg-white px-4 py-2.5 text-sm text-navy outline-none focus:border-turquoise focus:ring-2 focus:ring-turquoise/20";
+  "rounded-lg border border-border-soft bg-white px-4 py-2.5 text-sm text-navy outline-none transition duration-200 focus:border-turquoise focus:ring-4 focus:ring-turquoise/15";
 
 export function NewPasswordForm() {
   const [error, action, pending] = useActionState(updatePassword, null);

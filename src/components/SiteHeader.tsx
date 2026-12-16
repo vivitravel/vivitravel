@@ -17,13 +17,13 @@ export async function SiteHeader() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 print:hidden border-b border-border-soft bg-white/95 backdrop-blur">
+    <header className="header-scroll sticky top-0 z-40 print:hidden border-b border-border-soft bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 lg:gap-6">
         <Logo height={60} responsive />
 
         <nav aria-label="Principal" className="hidden items-center gap-5 text-sm font-semibold xl:flex">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className="text-navy hover:text-turquoise">
+            <Link key={l.href} href={l.href} className="link-grow pb-0.5 text-navy hover:text-turquoise">
               {l.label}
             </Link>
           ))}

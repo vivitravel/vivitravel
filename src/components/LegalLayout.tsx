@@ -28,7 +28,7 @@ export async function getLegalData(): Promise<LegalData> {
 export function LegalLayout({ title, updated, children }: { title: string; updated: ReactNode; children: ReactNode }) {
   return (
     <main className="mx-auto max-w-3xl px-4 py-14">
-      <h1 className="mb-1 text-3xl font-extrabold text-navy">{title}</h1>
+      <h1 className="anim-fade-in mb-1 text-3xl font-extrabold text-navy">{title}</h1>
       <p className="mb-10 text-sm text-muted">Última actualización: {updated}</p>
       <div className="space-y-8 text-[15px] leading-relaxed text-navy/85 [&_h2]:mb-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-navy [&_li]:ml-5 [&_li]:list-disc [&_p+p]:mt-3 [&_ul]:mt-3 [&_ul]:space-y-2">
         {children}

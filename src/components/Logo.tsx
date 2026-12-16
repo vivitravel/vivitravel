@@ -19,7 +19,7 @@ export function Logo({
 
   if (responsive) {
     return (
-      <Link href="/" aria-label="Vivitravels, inicio" className="inline-flex shrink-0 items-center gap-2 sm:gap-3">
+      <Link href="/" aria-label="Vivitravels, inicio" className="inline-flex shrink-0 items-center gap-2 transition-transform duration-300 hover:scale-105 sm:gap-3">
         <Image src={icon} alt="" width={height} height={height} priority className="h-10 w-10 sm:h-[60px] sm:w-[60px]" />
         <span className="flex flex-col leading-none">
           <span className={`text-lg font-extrabold tracking-tight sm:text-[25px] ${textColor}`}>ViviTravels</span>
@@ -30,7 +30,7 @@ export function Logo({
   }
 
   return (
-    <Link href="/" aria-label="Vivitravels, inicio" className="inline-flex shrink-0 items-center gap-3">
+    <Link href="/" aria-label="Vivitravels, inicio" className="inline-flex shrink-0 items-center gap-3 transition-transform duration-300 hover:scale-105">
       <Image src={icon} alt="" width={height} height={height} priority />
       <span className="flex flex-col leading-none">
         <span className={`font-extrabold tracking-tight ${textColor}`} style={{ fontSize: Math.round(height * 0.42) }}>

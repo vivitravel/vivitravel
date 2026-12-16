@@ -10,7 +10,7 @@ export function RegistroForm() {
   const next = searchParams.get("next");
   const [error, action, pending] = useActionState(registrar, null);
 
-  const inputCls = "rounded-lg border border-border-soft bg-white px-4 py-2.5 text-sm text-navy outline-none focus:border-turquoise focus:ring-2 focus:ring-turquoise/20";
+  const inputCls = "rounded-lg border border-border-soft bg-white px-4 py-2.5 text-sm text-navy outline-none transition duration-200 focus:border-turquoise focus:ring-4 focus:ring-turquoise/15";
 
   return (
     <form action={action} className="flex flex-col gap-4">

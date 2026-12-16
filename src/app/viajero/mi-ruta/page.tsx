@@ -32,7 +32,7 @@ export default async function MisRutasPage() {
       </div>
 
       {trips.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border-soft p-16 text-center">
+        <div className="anim-scale-in rounded-2xl border border-dashed border-border-soft p-16 text-center">
           <MapPin size={40} className="mx-auto mb-4 text-muted/40" />
           <p className="mb-2 font-semibold text-navy">Todavía no creaste ninguna ruta</p>
           <p className="mb-6 text-sm text-muted">Organizá tus viajes guardando propuestas en una ruta y compartila.</p>
@@ -44,8 +44,9 @@ export default async function MisRutasPage() {
         </div>
       ) : (
         <ul className="space-y-3">
-          {trips.map((t) => (
-            <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card border border-border-soft bg-white p-4 hover:shadow-sm transition-shadow">
+          {trips.map((t, i) => (
+            <li key={t.id} className="anim-fade-up" style={{ "--d": Math.min(i, 8) } as React.CSSProperties}>
+              <div className="card-hover flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card border border-border-soft bg-white p-4 hover:border-turquoise/50">
               <Link href={`/viajero/mi-ruta/${t.id}`} className="flex-1 min-w-0">
                 <p className="font-semibold text-navy truncate">{t.title}</p>
                 <p className="text-sm text-muted mt-0.5">
@@ -54,6 +55,7 @@ export default async function MisRutasPage() {
                 </p>
               </Link>
               <DeleteTripButton tripId={t.id} title={t.title} className="rounded-lg border-transparent hover:bg-red-50" />
+              </div>
             </li>
           ))}
         </ul>

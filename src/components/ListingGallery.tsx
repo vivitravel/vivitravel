@@ -30,7 +30,7 @@ export function ListingGallery({ photos }: { photos: Photo[] }) {
           fill
           priority={current === 0}
           sizes="(min-width: 1024px) 60vw, 100vw"
-          className="object-cover"
+          className="anim-fade-in object-cover"
         />
         {total > 1 && (
           <>
@@ -66,8 +66,8 @@ export function ListingGallery({ photos }: { photos: Photo[] }) {
                 onClick={() => setCurrent(i)}
                 aria-label={`Ver foto ${i + 1} de ${total}`}
                 aria-current={i === current}
-                className={`relative block h-16 w-24 overflow-hidden rounded-xl bg-surface transition sm:h-20 sm:w-28 ${
-                  i === current ? "ring-3 ring-turquoise" : "opacity-75 hover:opacity-100"
+                className={`relative block h-16 w-24 overflow-hidden rounded-xl bg-surface transition duration-300 sm:h-20 sm:w-28 ${
+                  i === current ? "ring-3 ring-turquoise" : "opacity-75 hover:-translate-y-0.5 hover:opacity-100"
                 }`}
               >
                 <Image src={p.src} alt="" fill sizes="112px" className="object-cover" />

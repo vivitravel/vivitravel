@@ -108,7 +108,7 @@ async function Content({ params }: Pick<Props, "params">) {
               <Link
                 key={c.id}
                 href={`/buscar?destino=${slug}&categoria=${c.slug}`}
-                className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-semibold hover:bg-white/25"
+                className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-semibold transition-colors duration-200 hover:bg-white/25"
               >
                 {c.name}
               </Link>
@@ -121,14 +121,14 @@ async function Content({ params }: Pick<Props, "params">) {
         <h2 className="mb-5 text-2xl font-bold">Todo lo publicado en {destination.name}</h2>
         {listings.length ? (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {listings.map((l) => (
-              <li key={l.id}>
+            {listings.map((l, i) => (
+              <li key={l.id} className="reveal" style={{ "--d": i } as React.CSSProperties}>
                 <ListingCard listing={l} isFavorited={favoriteIds.has(l.id)} />
               </li>
             ))}
           </ul>
         ) : (
-          <p className="rounded-card border border-dashed border-border-soft p-8 text-center text-muted">
+          <p className="anim-fade-in rounded-card border border-dashed border-border-soft p-8 text-center text-muted">
             Todavía no hay propuestas publicadas en este destino.
           </p>
         )}

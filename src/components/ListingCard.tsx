@@ -20,13 +20,13 @@ export function ListingCard({
 
   return (
     <article
-      className={`w-full overflow-hidden rounded-card border border-border-soft bg-white shadow-sm transition hover:shadow-md ${
+      className={`w-full overflow-hidden rounded-card border border-border-soft bg-white shadow-sm card-hover ${
         isRow ? "flex flex-col sm:flex-row" : "flex flex-col"
       }`}
     >
       <Link
         href={`/publicacion/${listing.slug}`}
-        className={`relative block bg-surface ${isRow ? "h-48 sm:h-auto sm:w-64 sm:shrink-0" : "aspect-[4/3]"}`}
+        className={`card-media relative block bg-surface ${isRow ? "h-48 sm:h-auto sm:w-64 sm:shrink-0" : "aspect-[4/3]"}`}
       >
         {cover ? (
           <Image src={cover} alt={listing.title} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
