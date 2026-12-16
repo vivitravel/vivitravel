@@ -290,11 +290,13 @@ export async function bulkSetListingStatus(formData: FormData) {
   if (ids.length && ["published", "draft", "paused"].includes(status)) {
     const supabase = createAdminClient();
     let target = ids;
+    let toNotify: string[] = [];
     if (status === "published") {
       // Un borrador de un prestador es algo que todavía no envió a revisión: publicarlo
       // en tanda lo aprobaría sin que él lo pida ni se le avise. Se saltea.
       const { data: rows, error: readError } = await supabase.from("listings").select("id, status, provider_id").in("id", ids);
       if (readError) throw new Error(readError.message);
+      toNotify = (rows ?? []).filter((r) => r.provider_id && r.status !== "draft" && r.status !== "published").map((r) => r.id);
       const unsent = new Set((rows ?? []).filter((r) => r.provider_id && r.status === "draft").map((r) => r.id));
       skipped = unsent.size;
       target = ids.filter((id) => !unsent.has(id));
@@ -305,6 +307,8 @@ export async function bulkSetListingStatus(formData: FormData) {
         .update({ status, ...(status === "paused" ? { needs_review: true } : {}), ...(status === "published" ? { rejection_reason: null } : {}) })
         .in("id", target);
       if (error) throw new Error(error.message);
+      // Mismo mail de "aprobada" que al publicar de a una: solo a prestadores a los que se les aprueba algo en revisión o pausado.
+      await Promise.all(toNotify.map((id) => notifyProvider(supabase, id, "published")));
     }
   }
   revalidatePath("/admin/publicaciones");

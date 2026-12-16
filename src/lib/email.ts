@@ -66,7 +66,7 @@ export async function sendApprovalEmail({
   const body = `
     <h1 style="margin:0 0 8px;font-size:22px;font-weight:800;color:#092B4D;">¡Tu publicación fue aprobada!</h1>
     <p style="margin:0 0 24px;font-size:15px;color:#4a5568;line-height:1.7;">
-      Tu propuesta <strong>${listingTitle}</strong> ya está visible en Vivitravels y los viajeros pueden encontrarla.
+      Tu propuesta <strong>${escapeHtml(listingTitle)}</strong> ya está visible en Vivitravels y los viajeros pueden encontrarla.
     </p>
     <a href="${url}" style="display:inline-block;background:#087F9D;color:#fff;font-size:14px;font-weight:700;text-decoration:none;padding:12px 28px;border-radius:10px;">
       Ver mi publicación
@@ -96,7 +96,7 @@ export async function sendRejectionEmail({
   const body = `
     <h1 style="margin:0 0 8px;font-size:22px;font-weight:800;color:#092B4D;">Tu publicación necesita ajustes</h1>
     <p style="margin:0 0 20px;font-size:15px;color:#4a5568;line-height:1.7;">
-      Revisamos tu propuesta <strong>${listingTitle}</strong> y por el momento no pudo ser aprobada.
+      Revisamos tu propuesta <strong>${escapeHtml(listingTitle)}</strong> y por el momento no pudo ser aprobada.
     </p>
     <div style="background:#fef2f2;border-left:4px solid #ef4444;border-radius:8px;padding:16px 20px;margin-bottom:24px;">
       <p style="margin:0;font-size:14px;color:#b91c1c;line-height:1.7;"><strong>Motivo:</strong> ${escapeHtml(reason)}</p>
@@ -136,7 +136,7 @@ export async function sendExpiryWarningEmail({
   const body = `
     <h1 style="margin:0 0 8px;font-size:22px;font-weight:800;color:#092B4D;">Tu plan vence pronto</h1>
     <p style="margin:0 0 20px;font-size:15px;color:#4a5568;line-height:1.7;">
-      Hola <strong>${providerName}</strong>, te avisamos que tu plan <strong>${planName}</strong> vence el <strong>${dateStr}</strong>.
+      Hola <strong>${escapeHtml(providerName)}</strong>, te avisamos que tu plan <strong>${escapeHtml(planName)}</strong> vence el <strong>${dateStr}</strong>.
     </p>
     <p style="margin:0 0 24px;font-size:15px;color:#4a5568;line-height:1.7;">
       Para que tus publicaciones sigan activas, renovalo antes de esa fecha.
