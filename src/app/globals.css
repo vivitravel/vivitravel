@@ -188,3 +188,17 @@ h1, h2, h3 { font-weight: 700; }
   }
   .reveal, .reveal-scale, .header-scroll { animation: none !important; }
 }
+
+/* Paneles de trabajo (administración y prestador): movimiento mínimo, solo para que
+   se sienta fluido. Sin entradas ni efectos al hacer scroll. */
+.panel a, .panel button, .panel input, .panel select, .panel textarea, .panel summary {
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.2s var(--vt-ease), opacity 0.15s;
+}
+.panel .btn:hover { transform: none; box-shadow: none; }
+.panel tbody tr { transition: background-color 0.15s; }
+.panel tbody tr:hover { background-color: rgba(234, 244, 251, 0.55); }
+/* Avisos de "se guardó" o de error: aparecen en lugar de saltar. */
+.panel [role="status"], .panel [role="alert"] { animation: vt-fade-up-soft 0.3s var(--vt-ease) backwards; }
+@keyframes vt-fade-up-soft {
+  from { opacity: 0; transform: translateY(6px); }
+}

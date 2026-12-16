@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!user || user.rol !== "admin") redirect("/");
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
+    <div className="panel mx-auto max-w-7xl px-4 py-8">
       <div className="mb-6 flex items-center justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-turquoise">Panel de administración</p>
@@ -37,7 +37,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link
               key={href}
               href={href}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-navy hover:bg-surface"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-navy hover:translate-x-0.5 hover:bg-surface"
             >
               <Icon size={16} className="shrink-0 text-turquoise" aria-hidden />
               {label}
