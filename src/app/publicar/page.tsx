@@ -2,10 +2,25 @@ import type { Metadata } from "next";
 import { Check, MapPin, BarChart2, Bell, Star } from "lucide-react";
 import { getPlans, getSiteSettings } from "@/lib/data";
 import { ProviderCta } from "@/components/ProviderCta";
+import { Faq } from "@/components/Faq";
+import { PROVIDER_FAQ } from "@/lib/faq";
+import { DEFAULT_OG_IMAGES } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Publicá tu negocio",
-  description: "Sumá tu negocio turístico al directorio más completo de Argentina. Llegá a miles de viajeros que planifican su próximo destino.",
+  description:
+    "Publicá tu negocio turístico en Vivitravels y recibí consultas directo por WhatsApp o mail de viajeros que planifican su viaje por la Argentina. Empezá gratis.",
+  alternates: { canonical: "/publicar" },
+  openGraph: {
+    images: DEFAULT_OG_IMAGES,
+    title: "Publicá tu negocio",
+    description:
+      "Publicá tu negocio turístico en Vivitravels y recibí consultas directo por WhatsApp o mail de viajeros que planifican su viaje por la Argentina. Empezá gratis.",
+    url: "/publicar",
+    siteName: "Vivitravels",
+    locale: "es_AR",
+    type: "website",
+  },
 };
 
 const BENEFICIOS = [
@@ -153,6 +168,8 @@ export default async function PublicarPage() {
           </div>
         </div>
       </section>
+
+      <Faq items={PROVIDER_FAQ} heading="Preguntas frecuentes de prestadores" className="pb-16" />
 
       {/* CTA final */}
       <section className="reveal bg-turquoise/10 px-4 py-16 text-center">

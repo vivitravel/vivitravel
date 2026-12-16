@@ -1,10 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalLayout, TitularData, getLegalData } from "@/components/LegalLayout";
+import { DEFAULT_OG_IMAGES } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Términos y condiciones",
-  description: "Términos y condiciones de uso de Vivitravels.",
+  description:
+    "Leé los términos y condiciones de uso de Vivitravels, la plataforma para descubrir destinos y prestadores turísticos de la Argentina.",
+  alternates: { canonical: "/terminos" },
+  openGraph: {
+    images: DEFAULT_OG_IMAGES,
+    title: "Términos y condiciones",
+    description:
+      "Leé los términos y condiciones de uso de Vivitravels, la plataforma para descubrir destinos y prestadores turísticos de la Argentina.",
+    url: "/terminos",
+    siteName: "Vivitravels",
+    locale: "es_AR",
+    type: "website",
+  },
 };
 
 // Texto provisto por el cliente (Drive > Legal > "terminos VIVITRAVELS.docx", 13/11/2026).

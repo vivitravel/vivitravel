@@ -1,5 +1,7 @@
 export const instant = false;
 
+export const metadata = { robots: { index: false, follow: false } };
+
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { ViajeroNav } from "./ViajeroNav";

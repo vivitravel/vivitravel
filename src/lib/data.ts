@@ -62,7 +62,8 @@ export async function getDestinationBySlug(slug: string): Promise<Destination | 
   cacheLife("hours");
   cacheTag("destinations");
   const db = createPublicClient();
-  const { data } = await db.from("destinations").select("*").eq("slug", slug).maybeSingle();
+  const { data, error } = await db.from("destinations").select("*").eq("slug", slug).maybeSingle();
+  if (error) throw new Error(`getDestinationBySlug: ${error.message}`);
   return (data as Destination) ?? null;
 }
 
@@ -299,7 +300,7 @@ export async function getListingBySlug(slug: string): Promise<ListingDetail | nu
   cacheLife("minutes");
   cacheTag("categories");
   const db = createPublicClient();
-  const { data } = await db
+  const { data, error } = await db
     .from("listings")
     .select(
       `${CARD_COLUMNS}, description, address, lat, lng, video_url, extra_video_urls, official_url, hours, how_to_get_there,
@@ -312,6 +313,8 @@ export async function getListingBySlug(slug: string): Promise<ListingDetail | nu
     .eq("status", "published")
     .maybeSingle();
 
+  // Un error de la base no es "no existe": se lanza para no guardar un 404 falso en la caché.
+  if (error) throw new Error(`getListingBySlug: ${error.message}`);
   if (!data) return null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const row: any = data;

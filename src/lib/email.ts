@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { SITE_URL as SITE } from "@/lib/site";
 
 let _resend: Resend | null = null;
 function getResend() {
@@ -6,7 +7,6 @@ function getResend() {
   return _resend;
 }
 const FROM = process.env.RESEND_FROM ?? "Vivitravels <noreply@vivitravels.com.ar>";
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://vivitravel.vercel.app";
 
 const escapeHtml = (text: string) =>
   text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);

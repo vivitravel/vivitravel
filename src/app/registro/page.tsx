@@ -7,7 +7,7 @@ import { MapPin, Compass } from "lucide-react";
 import { RegistroForm } from "./RegistroForm";
 import { withNext } from "@/lib/safe-next";
 
-export const metadata: Metadata = { title: "Creá tu cuenta" };
+export const metadata: Metadata = { title: "Creá tu cuenta", robots: { index: false, follow: true } };
 
 type Props = { searchParams: Promise<{ tipo?: string; next?: string }> };
 

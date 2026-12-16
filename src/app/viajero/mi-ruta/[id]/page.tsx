@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site";
 export const instant = false;
 
 import type { Metadata } from "next";
@@ -15,9 +16,7 @@ import { TripMap } from "@/components/TripMap";
 import { Itinerary } from "./Itinerary";
 import { TripTitle } from "./TripTitle";
 
-export const metadata: Metadata = { title: "Mi ruta | Vivitravels" };
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://vivitravel.vercel.app";
+export const metadata: Metadata = { title: "Mi ruta" };
 
 export default async function TripDetailPage({
   params,

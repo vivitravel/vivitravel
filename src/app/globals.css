@@ -202,3 +202,34 @@ h1, h2, h3 { font-weight: 700; }
 @keyframes vt-fade-up-soft {
   from { opacity: 0; transform: translateY(6px); }
 }
+
+/* Página 404 (NotFoundScene): ilustración y números animados. */
+.nf-scene { width: min(100%, 22rem); height: auto; overflow: visible; }
+.nf-code {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.1em;
+  margin-top: 0.5rem; font-size: clamp(4rem, 18vw, 6.5rem); font-weight: 800; line-height: 1;
+  color: var(--vt-navy); letter-spacing: -0.02em;
+}
+.nf-zero {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 0.9em; height: 0.9em; border-radius: 9999px; background: var(--vt-orange);
+  color: var(--vt-navy); animation: nf-spin 6s ease-in-out infinite;
+}
+.nf-zero svg { width: 0.6em; height: 0.6em; }
+.nf-input:focus-visible { outline: 3px solid var(--vt-cyan); outline-offset: 1px; }
+.nf-plane { animation: nf-fly 5s ease-in-out infinite; transform: translate(20px, 120px); }
+.nf-pin { animation: nf-bob 2.4s ease-in-out infinite; }
+.nf-cloud { animation: nf-drift 7s ease-in-out infinite; }
+@keyframes nf-spin { 0%, 55% { transform: rotate(0); } 70% { transform: rotate(40deg); } 85% { transform: rotate(-30deg); } 100% { transform: rotate(0); } }
+@keyframes nf-fly {
+  0% { transform: translate(20px, 120px) rotate(-15deg); }
+  35% { transform: translate(100px, 100px) rotate(20deg); }
+  70% { transform: translate(190px, 70px) rotate(-20deg); }
+  100% { transform: translate(280px, 44px) rotate(-8deg); }
+}
+@keyframes nf-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes nf-drift { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(14px); } }
+@media (prefers-reduced-motion: reduce) {
+  .nf-zero, .nf-plane, .nf-pin, .nf-cloud { animation: none !important; }
+  .nf-plane { transform: translate(190px, 70px) rotate(-10deg); }
+}

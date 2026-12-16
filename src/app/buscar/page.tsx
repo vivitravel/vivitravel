@@ -1,3 +1,4 @@
+import { DEFAULT_OG_IMAGES } from "@/lib/site";
 export const instant = false;
 
 import type { Metadata } from "next";
@@ -10,7 +11,30 @@ import { getCategoryAttributes, searchListings } from "@/lib/data";
 import type { AttributeDef, SearchFilters } from "@/lib/types";
 import { getMyFavoriteIds } from "@/lib/user-data";
 
-export const metadata: Metadata = { title: "Buscar propuestas" };
+const BUSCAR_DESC =
+  "Buscá alojamientos, actividades, gastronomía y servicios turísticos en toda la Argentina. Filtrá por destino, categoría y tema y contactá directo.";
+
+// Todas las variantes con filtros o página apuntan a /buscar. Las búsquedas de texto libre (?q=)
+// no se indexan, pero sí se siguen los links que tienen.
+export async function generateMetadata({ searchParams }: PageProps<"/buscar">): Promise<Metadata> {
+  const sp = await searchParams;
+  return {
+    title: "Buscar propuestas",
+    description: BUSCAR_DESC,
+    // Las búsquedas con texto no se indexan: no llevan canonical para no mandar señales contradictorias.
+    alternates: { canonical: one(sp.q) ? null : "/buscar" },
+    openGraph: {
+      images: DEFAULT_OG_IMAGES,
+      title: "Buscar propuestas",
+      description: BUSCAR_DESC,
+      url: "/buscar",
+      siteName: "Vivitravels",
+      locale: "es_AR",
+      type: "website",
+    },
+    ...(one(sp.q) ? { robots: { index: false, follow: true } } : {}),
+  };
+}
 
 type Params = { [key: string]: string | string[] | undefined };
 

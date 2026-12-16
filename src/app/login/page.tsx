@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LoginForm, RegisterLink } from "./LoginForm";
 
-export const metadata: Metadata = { title: "Iniciá sesión" };
+export const metadata: Metadata = { title: "Iniciá sesión", robots: { index: false, follow: true } };
 
 export default function LoginPage() {
   return (

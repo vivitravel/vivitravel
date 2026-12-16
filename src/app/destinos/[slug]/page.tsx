@@ -7,23 +7,30 @@ import { ListingCard } from "@/components/ListingCard";
 import { mediaUrl, siteAssetUrl } from "@/lib/format";
 import { getCategories, getDestinationBySlug, searchListings } from "@/lib/data";
 import { getMyFavoriteIds } from "@/lib/user-data";
+import { DEFAULT_OG_IMAGES, SITE_URL } from "@/lib/site";
+import { JsonLd } from "@/components/JsonLd";
+import { createPublicClient } from "@/lib/supabase/public";
 
 type Props = PageProps<"/destinos/[slug]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const destination = await getDestinationBySlug(slug);
-  if (!destination) return {};
+  if (!destination) notFound();
   const photo = siteAssetUrl(destination.photo_url);
   const desc = `Alojamientos, actividades, gastronomía y servicios en ${destination.name}, ${destination.province}. Descubrí las mejores propuestas y contactá directo con los prestadores.`;
   return {
     title: `Qué hacer en ${destination.name} | Turismo en ${destination.province}`,
     description: desc,
+    alternates: { canonical: `/destinos/${slug}` },
     openGraph: {
       title: `${destination.name} — Qué hacer y dónde ir`,
       description: desc,
+      url: `/destinos/${slug}`,
+      siteName: "Vivitravels",
+      locale: "es_AR",
       type: "website",
-      ...(photo ? { images: [{ url: photo, width: 1200, height: 630, alt: destination.name }] } : {}),
+      images: photo ? [{ url: photo, width: 1200, height: 630, alt: destination.name }] : DEFAULT_OG_IMAGES,
     },
     twitter: {
       card: photo ? "summary_large_image" : "summary",
@@ -34,7 +41,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default function DestinoPage({ params }: Props) {
+// Los destinos cargados se arman de antemano; los nuevos se generan en el primer pedido.
+export async function generateStaticParams() {
+  const { data } = await createPublicClient().from("destinations").select("slug").limit(500);
+  const slugs = (data ?? []).map((r) => ({ slug: r.slug as string }));
+  return slugs.length ? slugs : [{ slug: "_" }];
+}
+
+export default async function DestinoPage({ params }: Props) {
+  // Se comprueba ANTES de empezar a enviar la página: así un destino inexistente responde 404 de verdad.
+  const { slug } = await params;
+  if (!(await getDestinationBySlug(slug))) notFound();
   return (
     <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-10">Cargando…</div>}>
       <Content params={params} />
@@ -52,8 +69,6 @@ async function Content({ params }: Pick<Props, "params">) {
     getCategories(),
     getMyFavoriteIds(),
   ]);
-
-  const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://vivitravel.vercel.app";
 
   const jsonLd = [
     {
@@ -92,9 +107,7 @@ async function Content({ params }: Pick<Props, "params">) {
 
   return (
     <main>
-      {jsonLd.map((schema, i) => (
-        <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
-      ))}
+      <JsonLd data={jsonLd} />
       <section className="relative isolate overflow-hidden bg-navy text-white">
         {siteAssetUrl(destination.photo_url) && (
           <Image src={siteAssetUrl(destination.photo_url)!} alt="" fill priority sizes="100vw" className="-z-20 object-cover" />

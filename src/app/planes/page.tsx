@@ -4,11 +4,26 @@ import { Check, X } from "lucide-react";
 import { getPlans, getSiteSettings } from "@/lib/data";
 import { whatsappLink } from "@/lib/format";
 import { ProviderCta } from "@/components/ProviderCta";
+import { Faq } from "@/components/Faq";
+import { PROVIDER_FAQ } from "@/lib/faq";
 import type { Plan } from "@/lib/types";
+import { DEFAULT_OG_IMAGES } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Planes para prestadores | Vivitravels",
-  description: "Publicá tu negocio turístico en Vivitravels. Elegí el plan que mejor se adapta a tus necesidades.",
+  title: "Planes para prestadores",
+  description:
+    "Conocé los planes de Vivitravels para publicar tu negocio turístico: empezá gratis y elegí según las publicaciones, fotos y videos que necesites.",
+  alternates: { canonical: "/planes" },
+  openGraph: {
+    images: DEFAULT_OG_IMAGES,
+    title: "Planes para prestadores",
+    description:
+      "Conocé los planes de Vivitravels para publicar tu negocio turístico: empezá gratis y elegí según las publicaciones, fotos y videos que necesites.",
+    url: "/planes",
+    siteName: "Vivitravels",
+    locale: "es_AR",
+    type: "website",
+  },
 };
 
 function formatPrice(n: number) {
@@ -157,6 +172,8 @@ export default async function PlanesPage() {
           )}
         </p>
       </section>
+
+      <Faq items={PROVIDER_FAQ} heading="Preguntas frecuentes sobre los planes" className="py-14" jsonLd={false} />
 
       {/* CTA bottom */}
       <section className="reveal border-t border-border-soft bg-white py-14 text-center">

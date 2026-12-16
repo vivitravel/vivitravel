@@ -9,28 +9,51 @@ import { MapboxMap } from "@/components/MapboxMap";
 import { ListingGallery } from "@/components/ListingGallery";
 import { externalUrl, formatPrice, mediaUrl, priceUnitLabel, videoEmbedUrl, whatsappLink } from "@/lib/format";
 import { getListingBySlug } from "@/lib/data";
+import { createPublicClient } from "@/lib/supabase/public";
 import { getMyFavoriteIds } from "@/lib/user-data";
 import { getMyTrips } from "@/lib/trip-data";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { AddToTripButton } from "@/components/AddToTripButton";
 import { getCurrentUser } from "@/lib/auth";
+import { DEFAULT_OG_IMAGES, SITE_URL } from "@/lib/site";
+import { JsonLd } from "@/components/JsonLd";
 
 type Props = PageProps<"/publicacion/[slug]">;
+
+function cutWords(text: string, max: number) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max + 1);
+  const i = cut.lastIndexOf(" ");
+  return (i > 0 ? cut.slice(0, i) : text.slice(0, max)).replace(/[\s,;:.\-]+$/, "");
+}
+
+function listingDescription(l: NonNullable<Awaited<ReturnType<typeof getListingBySlug>>>) {
+  let desc = (l.description ?? "").replace(/\s+/g, " ").trim();
+  if (desc.length < 90) {
+    const extra = `${l.title} en ${l.locality}, ${l.province}.${l.category?.name ? ` ${l.category.name}.` : ""} Contactá directo con el prestador en Vivitravels.`;
+    desc = desc ? `${/[.!?]$/.test(desc) ? desc : desc + "."} ${extra}` : extra;
+  }
+  return cutWords(desc, 160);
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const l = await getListingBySlug(slug);
-  if (!l) return {};
+  if (!l) notFound();
   const cover = mediaUrl(l.cover);
-  const desc = (l.description ?? `${l.title} en ${l.locality}, ${l.province}. ${l.category?.name ?? ""}`).slice(0, 155);
+  const desc = listingDescription(l);
   return {
     title: `${l.title} en ${l.locality}`,
+    alternates: { canonical: `/publicacion/${slug}` },
     description: desc,
     openGraph: {
       title: `${l.title} — ${l.locality}, ${l.province}`,
       description: desc,
+      url: `/publicacion/${slug}`,
+      siteName: "Vivitravels",
+      locale: "es_AR",
       type: "website",
-      ...(cover ? { images: [{ url: cover, width: 1200, height: 630, alt: l.title }] } : {}),
+      images: cover ? [{ url: cover, width: 1200, height: 630, alt: l.title }] : DEFAULT_OG_IMAGES,
     },
     twitter: {
       card: cover ? "summary_large_image" : "summary",
@@ -41,7 +64,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default function PublicacionPage({ params }: Props) {
+// Los slugs publicados se arman de antemano; los nuevos se generan en el primer pedido.
+export async function generateStaticParams() {
+  const { data } = await createPublicClient().from("listings").select("slug").eq("status", "published").limit(500);
+  const slugs = (data ?? []).map((r) => ({ slug: r.slug as string }));
+  return slugs.length ? slugs : [{ slug: "_" }];
+}
+
+export default async function PublicacionPage({ params }: Props) {
+  // Se comprueba ANTES de empezar a enviar la página: así un enlace roto responde 404 de verdad
+  // (y no un 200 con cartel de "no encontrado", que los buscadores toman como página válida).
+  const { slug } = await params;
+  if (!(await getListingBySlug(slug))) notFound();
   return (
     <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-10">Cargando…</div>}>
       <Content params={params} />
@@ -79,7 +113,6 @@ async function Content({ params }: Pick<Props, "params">) {
 
   const videos = [l.video_url, ...l.extra_video_urls].filter((v): v is string => !!v && !!videoEmbedUrl(v));
 
-  const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://vivitravel.vercel.app";
   const cover = mediaUrl(l.cover);
 
   const listingType =
@@ -143,13 +176,7 @@ async function Content({ params }: Pick<Props, "params">) {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
-      {jsonLd.map((schema, i) => (
-        <script
-          key={i}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
-      ))}
+      <JsonLd data={jsonLd} />
       <ViewTracker listingId={l.id} />
 
       <nav aria-label="Ubicación" className="mb-4 text-sm text-muted">

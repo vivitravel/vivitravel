@@ -1,9 +1,22 @@
 import type { Metadata } from "next";
 import { LegalLayout, getLegalData } from "@/components/LegalLayout";
+import { DEFAULT_OG_IMAGES } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Política de cookies",
-  description: "Qué cookies usa Vivitravels y cómo gestionarlas.",
+  description:
+    "Leé la política de cookies de Vivitravels: qué cookies usa el sitio, para qué sirven y cómo podés gestionarlas desde la configuración de tu navegador.",
+  alternates: { canonical: "/cookies" },
+  openGraph: {
+    images: DEFAULT_OG_IMAGES,
+    title: "Política de cookies",
+    description:
+      "Leé la política de cookies de Vivitravels: qué cookies usa el sitio, para qué sirven y cómo podés gestionarlas desde la configuración de tu navegador.",
+    url: "/cookies",
+    siteName: "Vivitravels",
+    locale: "es_AR",
+    type: "website",
+  },
 };
 
 // Texto provisto por el cliente (Anexo B de "terminos VIVITRAVELS.docx", 13/11/2026).

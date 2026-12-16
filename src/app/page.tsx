@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -7,8 +8,23 @@ import { ListingCard } from "@/components/ListingCard";
 import { SearchForm } from "@/components/SearchForm";
 import { siteAssetUrl } from "@/lib/format";
 import { getCategories, getDestinations, getFeaturedListings, getSiteSettings, getTags } from "@/lib/data";
+import { Faq } from "@/components/Faq";
+import { TRAVELER_FAQ } from "@/lib/faq";
 import type { ListingCardData } from "@/lib/types";
 import { getMyFavoriteIds } from "@/lib/user-data";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "Vivitravels | Viví más destinos",
+    description:
+      "Descubrí destinos, alojamientos, actividades y gastronomía en toda la Argentina y contactá directo con los prestadores, sin intermediarios.",
+    url: "/",
+    siteName: "Vivitravels",
+    locale: "es_AR",
+    type: "website",
+  },
+};
 
 const CATEGORY_ICON: Record<string, typeof Bed> = {
   alojamientos: Bed,
@@ -31,6 +47,7 @@ export default function Home() {
       <FeaturedDestinations />
       <Themes />
       <Recommended />
+      <Faq items={TRAVELER_FAQ} heading="Preguntas frecuentes sobre Vivitravels" className="pb-16 pt-14" />
     </>
   );
 }

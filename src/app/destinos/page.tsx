@@ -2,10 +2,23 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DestinationCard } from "@/components/DestinationCard";
 import { getDestinations } from "@/lib/data";
+import { DEFAULT_OG_IMAGES } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Destinos",
-  description: "Explorá los destinos más buscados de la Argentina.",
+  description:
+    "Explorá los destinos más buscados de la Argentina y descubrí qué hacer, dónde alojarte y dónde comer en cada uno, con contacto directo.",
+  alternates: { canonical: "/destinos" },
+  openGraph: {
+    images: DEFAULT_OG_IMAGES,
+    title: "Destinos",
+    description:
+      "Explorá los destinos más buscados de la Argentina y descubrí qué hacer, dónde alojarte y dónde comer en cada uno, con contacto directo.",
+    url: "/destinos",
+    siteName: "Vivitravels",
+    locale: "es_AR",
+    type: "website",
+  },
 };
 
 export default function DestinosPage() {

@@ -8,7 +8,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getMyFavoriteListings } from "@/lib/user-data";
 import { ListingCard } from "@/components/ListingCard";
 
-export const metadata: Metadata = { title: "Mis favoritos | Vivitravels" };
+export const metadata: Metadata = { title: "Mis favoritos" };
 
 export default async function FavoritosPage() {
   const user = await getCurrentUser();

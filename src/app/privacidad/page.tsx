@@ -1,9 +1,22 @@
 import type { Metadata } from "next";
 import { LegalLayout, TitularData, getLegalData } from "@/components/LegalLayout";
+import { DEFAULT_OG_IMAGES } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Política de privacidad",
-  description: "Cómo Vivitravels recopila, usa y protege tus datos personales.",
+  description:
+    "Leé la política de privacidad de Vivitravels: qué datos personales se recopilan cuando usás la plataforma, para qué se usan y cómo se protegen.",
+  alternates: { canonical: "/privacidad" },
+  openGraph: {
+    images: DEFAULT_OG_IMAGES,
+    title: "Política de privacidad",
+    description:
+      "Leé la política de privacidad de Vivitravels: qué datos personales se recopilan cuando usás la plataforma, para qué se usan y cómo se protegen.",
+    url: "/privacidad",
+    siteName: "Vivitravels",
+    locale: "es_AR",
+    type: "website",
+  },
 };
 
 // Texto provisto por el cliente (Anexo A de "terminos VIVITRAVELS.docx", 13/11/2026).

@@ -9,7 +9,7 @@ import { getMyTrips } from "@/lib/trip-data";
 import { createTrip } from "@/app/actions/trip";
 import { DeleteTripButton } from "./DeleteTripButton";
 
-export const metadata: Metadata = { title: "Mis rutas | Vivitravels" };
+export const metadata: Metadata = { title: "Mis rutas" };
 
 export default async function MisRutasPage() {
   const user = await getCurrentUser();
