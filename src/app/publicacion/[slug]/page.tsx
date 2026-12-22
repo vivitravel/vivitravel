@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
+import { NoPhoto } from "@/components/NoPhoto";
 import { ListingPageSkeleton } from "@/components/PageSkeleton";
 import { Clock, Globe, Mail, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
 import { Facebook, Instagram } from "@/components/icons";
@@ -204,8 +205,8 @@ async function Content({ params }: Pick<Props, "params">) {
                 photos={l.media.map((m) => ({ src: mediaUrl(m.storage_path)!, alt: m.alt_text ?? l.title }))}
               />
             ) : (
-              <div className="flex aspect-[16/9] items-center justify-center rounded-card bg-surface text-muted">
-                Sin fotos
+              <div className="aspect-[16/9] overflow-hidden rounded-card">
+                <NoPhoto size={120} />
               </div>
             )}
           </section>

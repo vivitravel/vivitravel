@@ -227,7 +227,13 @@ export async function getFeaturedListings(limit = 8): Promise<ListingCardData[]>
   return (data ?? []).map(toCard);
 }
 
-export async function searchListings(filters: SearchFilters): Promise<ListingCardData[]> {
+export const SEARCH_PAGE_SIZE = 24;
+
+export async function searchListings(
+  filters: SearchFilters,
+  page = 1,
+  perPage = SEARCH_PAGE_SIZE,
+): Promise<{ items: ListingCardData[]; total: number }> {
   "use cache";
   cacheLife("minutes");
   cacheTag("categories");
@@ -241,6 +247,7 @@ export async function searchListings(filters: SearchFilters): Promise<ListingCar
     .from("listings")
     .select(
       `${CARD_COLUMNS}, ${catJoin}, ${destJoin}, listing_media(storage_path, is_cover, sort_order)${tagJoin}`,
+      { count: "exact" },
     )
     .eq("status", "published");
 
@@ -285,7 +292,7 @@ export async function searchListings(filters: SearchFilters): Promise<ListingCar
 
     const matchingIds = avRows.filter((row) => matches(row.value)).map((row) => row.listing_id as string);
 
-    if (matchingIds.length === 0) return [];
+    if (matchingIds.length === 0) return { items: [], total: 0 };
     query = query.in("id", matchingIds);
   }
 
@@ -293,8 +300,9 @@ export async function searchListings(filters: SearchFilters): Promise<ListingCar
   else if (filters.orden === "precio_desc") query = query.order("price_from", { ascending: false });
   else query = query.order("featured", { ascending: false }).order("created_at", { ascending: false });
 
-  const { data } = await query.limit(60);
-  return (data ?? []).map(toCard);
+  const from = (Math.max(1, page) - 1) * perPage;
+  const { data, count } = await query.range(from, from + perPage - 1);
+  return { items: (data ?? []).map(toCard), total: count ?? 0 };
 }
 
 export async function getListingBySlug(slug: string): Promise<ListingDetail | null> {

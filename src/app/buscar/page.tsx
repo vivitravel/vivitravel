@@ -3,11 +3,13 @@ export const instant = false;
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Pagination } from "@/components/Pagination";
 import { Suspense } from "react";
 import { LayoutGrid, List } from "lucide-react";
 import { ListingCard } from "@/components/ListingCard";
 import { SearchForm } from "@/components/SearchForm";
-import { getCategoryAttributes, searchListings } from "@/lib/data";
+import { getCategoryAttributes, searchListings, SEARCH_PAGE_SIZE } from "@/lib/data";
 import type { AttributeDef, SearchFilters } from "@/lib/types";
 import { getMyFavoriteIds } from "@/lib/user-data";
 
@@ -94,17 +96,28 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
   // Con esta key los formularios se vuelven a crear y muestran siempre lo que dice la URL.
   const urlKey = JSON.stringify(sp);
 
-  const [listings, favoriteIds] = await Promise.all([searchListings(filters), getMyFavoriteIds()]);
+  const page = Math.max(1, Math.floor(num(sp.pagina) ?? 1));
+  const [{ items: listings, total }, favoriteIds] = await Promise.all([searchListings(filters, page), getMyFavoriteIds()]);
+  const totalPages = Math.max(1, Math.ceil(total / SEARCH_PAGE_SIZE));
 
-  const withView = (v: string) => {
+  // Una página que no existe (por ejemplo, de una búsqueda vieja) lleva a la última.
+  const buildUrl = (overrides: Record<string, string | null>) => {
     const p = new URLSearchParams();
     for (const [k, val] of Object.entries(sp)) {
       const s = one(val);
-      if (s && k !== "vista") p.set(k, s);
+      if (s) p.set(k, s);
     }
-    p.set("vista", v);
-    return `/buscar?${p.toString()}`;
+    for (const [k, v] of Object.entries(overrides)) {
+      if (v === null) p.delete(k);
+      else p.set(k, v);
+    }
+    const qs = p.toString();
+    return qs ? `/buscar?${qs}` : "/buscar";
   };
+  if (page > totalPages) redirect(buildUrl({ pagina: totalPages > 1 ? String(totalPages) : null }));
+
+  // Al cambiar de vista se vuelve a la primera página.
+  const withView = (v: string) => buildUrl({ vista: v, pagina: null });
 
   const input =
     "w-full rounded-xl border border-border-soft bg-white px-3 py-2 text-sm transition-shadow focus:outline-none focus:ring-2 focus:ring-cyan";
@@ -230,7 +243,8 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
       <section className="lg:col-start-2">
         <div className="mb-4 flex items-center justify-between">
           <p className="text-sm text-muted" aria-live="polite">
-            {listings.length} {listings.length === 1 ? "resultado" : "resultados"}
+            {total} {total === 1 ? "resultado" : "resultados"}
+            {totalPages > 1 && ` · página ${page} de ${totalPages}`}
           </p>
           <div className="flex gap-1" role="group" aria-label="Vista de resultados">
             <Link
@@ -267,6 +281,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
             No encontramos propuestas con esos filtros. Probá ampliar la búsqueda.
           </p>
         )}
+        <Pagination current={page} total={totalPages} hrefFor={(n) => buildUrl({ pagina: n > 1 ? String(n) : null })} />
       </section>
     </div>
   );

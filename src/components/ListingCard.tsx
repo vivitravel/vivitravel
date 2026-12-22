@@ -4,6 +4,7 @@ import { MapPin } from "lucide-react";
 import { formatPrice, mediaUrl, priceUnitLabel } from "@/lib/format";
 import type { ListingCardData } from "@/lib/types";
 import { FavoriteButton } from "./FavoriteButton";
+import { NoPhoto } from "./NoPhoto";
 
 export function ListingCard({
   listing,
@@ -31,7 +32,7 @@ export function ListingCard({
         {cover ? (
           <Image src={cover} alt={listing.title} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-muted">Sin foto</div>
+          <NoPhoto />
         )}
         {listing.featured && (
           <span className="absolute left-3 top-3 rounded-full bg-orange px-3 py-1 text-xs font-bold text-navy">

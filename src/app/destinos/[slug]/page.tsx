@@ -66,7 +66,7 @@ async function Content({ params }: Pick<Props, "params">) {
   if (!destination) notFound();
 
   const [listings, categories, favoriteIds] = await Promise.all([
-    searchListings({ destino: slug }),
+    searchListings({ destino: slug }, 1, 200).then((r) => r.items),
     getCategories(),
     getMyFavoriteIds(),
   ]);
