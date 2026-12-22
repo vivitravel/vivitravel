@@ -29,9 +29,9 @@ export default async function PrestadorLayout({ children }: { children: React.Re
           <p className="text-sm text-navy/60">Hola, {user.nombre ?? user.email.split("@")[0]}</p>
         </div>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <PrestadorNav />
-        <main>{children}</main>
+        <main className="min-w-0">{children}</main>
       </div>
     </div>
   );

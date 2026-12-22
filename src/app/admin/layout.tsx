@@ -33,7 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
         <span className="text-sm text-muted">{user.nombre ?? user.email}</span>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[200px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
         <nav aria-label="Admin" className="space-y-0.5">
           {nav.map(({ href, label, icon: Icon }) => (
             <Link
@@ -46,7 +46,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </Link>
           ))}
         </nav>
-        <main>{children}</main>
+        <main className="min-w-0">{children}</main>
       </div>
     </div>
   );
