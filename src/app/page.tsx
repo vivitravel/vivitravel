@@ -37,7 +37,7 @@ const CATEGORY_ICON: Record<string, typeof Bed> = {
 
 export default function Home() {
   return (
-    <>
+    <main>
       <Suspense fallback={<div className="min-h-[26rem] bg-navy" />}>
         <Hero />
       </Suspense>
@@ -49,7 +49,7 @@ export default function Home() {
       <Themes />
       <Recommended />
       <Faq items={TRAVELER_FAQ} heading="Preguntas frecuentes sobre Vivitravels" className="pb-16 pt-14" />
-    </>
+    </main>
   );
 }
 

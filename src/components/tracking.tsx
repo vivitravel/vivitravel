@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { createClient } from "@/lib/supabase/client";
 
 type EventType =
   | "view"
@@ -28,18 +27,19 @@ function sessionId() {
 export function trackEvent(listingId: string, type: EventType) {
   try {
     const params = new URLSearchParams(window.location.search);
-    void createClient()
-      .from("events")
-      .insert({
-        listing_id: listingId,
-        type,
-        session_id: sessionId(),
-        referrer: document.referrer || null,
-        utm_source: params.get("utm_source"),
-        utm_medium: params.get("utm_medium"),
-        utm_campaign: params.get("utm_campaign"),
-      })
-      .then(() => undefined);
+    const event = {
+      listing_id: listingId,
+      type,
+      session_id: sessionId(),
+      referrer: document.referrer || null,
+      utm_source: params.get("utm_source"),
+      utm_medium: params.get("utm_medium"),
+      utm_campaign: params.get("utm_campaign"),
+    };
+    // El cliente de Supabase se descarga recién acá, para no sumar peso al inicio de cada página.
+    void import("@/lib/supabase/client")
+      .then(({ createClient }) => createClient().from("events").insert(event))
+      .then(() => undefined, () => undefined);
   } catch {
     /* ignorar */
   }
