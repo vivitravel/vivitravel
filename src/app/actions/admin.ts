@@ -415,6 +415,7 @@ export async function setUserRole(
 // Además de estas, se guardan los textos de SITE_TEXT_DEFAULTS.
 const SITE_KEYS = [
   "contact_email",
+  "admin_notify_email",
   "whatsapp_number",
   "instagram_url",
   "facebook_url",

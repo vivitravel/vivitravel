@@ -70,6 +70,7 @@ export async function getDestinationBySlug(slug: string): Promise<Destination | 
 export type SiteSettings = Record<SiteTextKey, string> & {
   hero_image: string;
   contact_email: string;
+  admin_notify_email: string;
   whatsapp_number: string;
   instagram_url: string;
   facebook_url: string;
@@ -97,6 +98,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     ...texts,
     hero_image: map.hero_image || "hero/portada.jpg",
     contact_email: map.contact_email || "",
+    admin_notify_email: map.admin_notify_email || "",
     whatsapp_number: map.whatsapp_number || "",
     instagram_url: map.instagram_url || "",
     facebook_url: map.facebook_url || "",

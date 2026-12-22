@@ -81,6 +81,7 @@ const GROUPS: Group[] = [
     fields: [
       { key: "whatsapp_number", label: "WhatsApp", help: "Con código de país y de área, sin 0 ni 15. Ej.: 5491112345678. Activa el botón flotante.", placeholder: "5491112345678" },
       { key: "contact_email", label: "Mail de contacto", placeholder: "hola@vivitravels.com.ar" },
+      { key: "admin_notify_email", label: "Mail para avisos al equipo", placeholder: "equipo@vivitravels.com.ar", help: "Acá llegan los avisos de prestadores nuevos y propuestas para revisar. Si lo dejás vacío, se usa el mail de contacto." },
     ],
   },
   {

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { inArgentina } from "@/lib/geo";
 import { attributeRows } from "@/lib/attribute-rows";
 import { hasActivePlan, getMyVideoLimit } from "@/lib/provider-data";
+import { notifyListingInReview, notifyNewProvider } from "@/lib/notify";
 
 function generateSlug(title: string): string {
   const base = title
@@ -58,6 +59,7 @@ export async function upsertProvider(prevState: string | null, formData: FormDat
 
     // Upgrade role traveler → provider (allowed by trigger once providers row exists)
     await supabase.from("profiles").update({ role: "provider" }).eq("id", user.id);
+    notifyNewProvider(user.id);
   }
 
   revalidatePath("/prestador", "layout");
@@ -217,13 +219,18 @@ export async function saveListing(formData: FormData): Promise<SaveListingError 
   // Set status to in_review when submitting
   const submit = String(formData.get("submit_action") ?? "");
   if (submit === "publicar" && savedListingId) {
-    const { error } = await supabase
+    // Una publicada no se despublica al guardar cambios, y una que ya está en revisión no cambia
+    // (así no se avisa dos veces). Solo se avisa si la base la dejó "en revisión".
+    const { data: submitted, error } = await supabase
       .from("listings")
       .update({ status: "in_review" })
       .eq("id", savedListingId)
       .eq("provider_id", provider.id)
-      .neq("status", "published"); // una publicada no se despublica al guardar cambios
+      .not("status", "in", "(published,in_review)")
+      .select("status")
+      .maybeSingle();
     if (error) return partialSave(error.message, id, mediaPaths.length > 0);
+    if (submitted?.status === "in_review") notifyListingInReview(savedListingId);
   }
 
   revalidatePath("/", "layout");
@@ -340,6 +347,7 @@ export async function republishListing(listingId: string): Promise<ListingAction
   if (!data) return { error: STALE };
   if (data.status === "published") return { message: "Listo: ya se ve en el sitio." };
   if (data.status === "in_review") {
+    notifyListingInReview(listingId);
     return { message: "La enviamos a revisión. Se va a ver en el sitio cuando el equipo de Vivitravels la apruebe." };
   }
   return failed;

@@ -116,6 +116,134 @@ export async function sendRejectionEmail({
   });
 }
 
+// ── Avisos al administrador ─────────────────────────────────────
+
+function adminButton(href: string, label: string) {
+  return `<a href="${href}" style="display:inline-block;background:#087F9D;color:#fff;font-size:14px;font-weight:700;text-decoration:none;padding:12px 28px;border-radius:10px;">${label}</a>`;
+}
+
+function detailRow(label: string, value: string | null | undefined) {
+  if (!value) return "";
+  return `<tr><td style="padding:4px 12px 4px 0;font-size:14px;color:#8a9ab0;white-space:nowrap;vertical-align:top;">${label}</td><td style="padding:4px 0;font-size:14px;color:#092B4D;">${escapeHtml(value)}</td></tr>`;
+}
+
+export async function sendAdminNewListingEmail({
+  to,
+  listingTitle,
+  providerName,
+  location,
+}: {
+  to: string;
+  listingTitle: string;
+  providerName: string;
+  location: string | null;
+}) {
+  const body = `
+    <h1 style="margin:0 0 8px;font-size:22px;font-weight:800;color:#092B4D;">Hay una propuesta nueva para revisar</h1>
+    <p style="margin:0 0 20px;font-size:15px;color:#4a5568;line-height:1.7;">
+      <strong>${escapeHtml(providerName)}</strong> envió una propuesta y está esperando que la revises.
+    </p>
+    <table cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+      ${detailRow("Propuesta", listingTitle)}
+      ${detailRow("Prestador", providerName)}
+      ${detailRow("Lugar", location)}
+    </table>
+    ${adminButton(`${SITE}/admin/publicaciones?status=in_review`, "Revisar propuestas")}`;
+
+  return getResend().emails.send({
+    from: FROM,
+    to,
+    subject: `Nueva propuesta para revisar: ${listingTitle}`,
+    html: baseTemplate("Propuesta nueva", body),
+  });
+}
+
+export async function sendAdminNewProviderEmail({
+  to,
+  businessName,
+  location,
+  contact,
+}: {
+  to: string;
+  businessName: string;
+  location: string | null;
+  contact: string | null;
+}) {
+  const body = `
+    <h1 style="margin:0 0 8px;font-size:22px;font-weight:800;color:#092B4D;">Se registró un prestador nuevo</h1>
+    <p style="margin:0 0 20px;font-size:15px;color:#4a5568;line-height:1.7;">
+      <strong>${escapeHtml(businessName)}</strong> creó su perfil en Vivitravels.
+    </p>
+    <table cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+      ${detailRow("Negocio", businessName)}
+      ${detailRow("Lugar", location)}
+      ${detailRow("Contacto", contact)}
+    </table>
+    ${adminButton(`${SITE}/admin/prestadores`, "Ver prestadores")}`;
+
+  return getResend().emails.send({
+    from: FROM,
+    to,
+    subject: `Nuevo prestador registrado: ${businessName}`,
+    html: baseTemplate("Prestador nuevo", body),
+  });
+}
+
+// ── Avisos al prestador ─────────────────────────────────────────
+
+export async function sendListingReceivedEmail({ to, listingTitle }: { to: string; listingTitle: string }) {
+  const body = `
+    <h1 style="margin:0 0 8px;font-size:22px;font-weight:800;color:#092B4D;">Recibimos tu propuesta</h1>
+    <p style="margin:0 0 20px;font-size:15px;color:#4a5568;line-height:1.7;">
+      Tu propuesta <strong>${escapeHtml(listingTitle)}</strong> ya está en revisión. El equipo de Vivitravels la revisa y, cuando la apruebe, te avisamos por mail y se publica en el sitio.
+    </p>
+    <a href="${SITE}/prestador" style="display:inline-block;background:#087F9D;color:#fff;font-size:14px;font-weight:700;text-decoration:none;padding:12px 28px;border-radius:10px;">
+      Ir a mi portal
+    </a>`;
+
+  return getResend().emails.send({
+    from: FROM,
+    to,
+    subject: `Recibimos tu propuesta "${listingTitle}"`,
+    html: baseTemplate("Propuesta recibida", body),
+  });
+}
+
+export async function sendPlanActivatedEmail({
+  to,
+  providerName,
+  planName,
+  expiresAt,
+}: {
+  to: string;
+  providerName: string;
+  planName: string;
+  expiresAt: Date;
+}) {
+  const dateStr = expiresAt.toLocaleDateString("es-AR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
+
+  const body = `
+    <h1 style="margin:0 0 8px;font-size:22px;font-weight:800;color:#092B4D;">Tu plan está activo</h1>
+    <p style="margin:0 0 20px;font-size:15px;color:#4a5568;line-height:1.7;">
+      Hola <strong>${escapeHtml(providerName)}</strong>, activamos el plan <strong>${escapeHtml(planName)}</strong>. Está vigente hasta el <strong>${dateStr}</strong>.
+    </p>
+    <a href="${SITE}/prestador/plan" style="display:inline-block;background:#087F9D;color:#fff;font-size:14px;font-weight:700;text-decoration:none;padding:12px 28px;border-radius:10px;">
+      Ver mi plan
+    </a>`;
+
+  return getResend().emails.send({
+    from: FROM,
+    to,
+    subject: `Tu plan ${planName} está activo hasta el ${dateStr}`,
+    html: baseTemplate("Plan activado", body),
+  });
+}
+
 export async function sendExpiryWarningEmail({
   to,
   providerName,

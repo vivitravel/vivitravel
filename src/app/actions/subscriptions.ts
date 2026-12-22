@@ -2,6 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { notifyPlanActivated } from "@/lib/notify";
 
 export type FormState = { ok: boolean; message: string } | null;
 
@@ -64,6 +65,7 @@ export async function assignPlan(_prev: FormState, formData: FormData): Promise<
   if (r.reactivated > 0) message += ` Se volvieron a publicar ${r.reactivated} ${r.reactivated === 1 ? "publicación" : "publicaciones"}.`;
   if (r.over_limit > 0) message += ` Atención: tiene ${r.over_limit} publicaciones activas de más para este plan; pausalas desde Publicaciones.`;
 
+  notifyPlanActivated(providerId, planId, r.expires_at);
   refresh(providerId);
   return { ok: true, message };
 }
