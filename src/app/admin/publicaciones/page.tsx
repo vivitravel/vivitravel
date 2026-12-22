@@ -172,9 +172,9 @@ export default async function PublicacionesPage({ searchParams }: Props) {
                   <SelectAll />
                 </th>
                 <th className="px-4 py-3 text-left">Título</th>
-                <th className="px-4 py-3 text-left">Destino / Categoría</th>
-                <th className="px-4 py-3 text-left">Prestador</th>
-                <th className="px-4 py-3 text-left">Estado</th>
+                <th className="hidden px-4 py-3 text-left lg:table-cell">Destino / Categoría</th>
+                <th className="hidden px-4 py-3 text-left lg:table-cell">Prestador</th>
+                <th className="hidden px-4 py-3 text-left lg:table-cell">Estado</th>
                 <th className="px-4 py-3 text-left">Acciones</th>
               </tr>
             </thead>
@@ -207,15 +207,21 @@ export default async function PublicacionesPage({ searchParams }: Props) {
                       {l.featured && (
                         <span className="ml-2 rounded-full bg-orange/15 px-2 py-0.5 text-xs font-semibold text-orange">★ Destacada</span>
                       )}
+                      {/* En pantallas chicas, el resto de los datos va debajo del título */}
+                      <div className="mt-1.5 space-y-1 text-xs text-muted lg:hidden">
+                        <p>{[l.destinations?.name, l.categories?.name].filter(Boolean).join(" · ") || "—"}</p>
+                        <p>{l.providers?.business_name ?? "—"}</p>
+                        <span className={`inline-block rounded-full px-2 py-0.5 font-semibold ${st.cls}`}>{st.label}</span>
+                      </div>
                     </td>
-                    <td className="px-4 py-3 text-muted">
+                    <td className="hidden px-4 py-3 text-muted lg:table-cell">
                       <p>{l.destinations?.name ?? "—"}</p>
                       <p className="text-xs">{l.categories?.name ?? "—"}</p>
                     </td>
-                    <td className="px-4 py-3 text-muted">
+                    <td className="hidden px-4 py-3 text-muted lg:table-cell">
                       {l.providers?.business_name ?? <span className="italic">—</span>}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="hidden px-4 py-3 lg:table-cell">
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${st.cls}`}>
                         {st.label}
                       </span>

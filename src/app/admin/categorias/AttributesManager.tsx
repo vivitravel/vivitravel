@@ -16,8 +16,8 @@ export type AdminAttribute = {
 };
 
 const TYPES: Record<string, string> = {
-  select: "Una opción de una lista",
-  multiselect: "Varias opciones de una lista",
+  select: "Una opción",
+  multiselect: "Varias opciones",
   number: "Un número",
 };
 

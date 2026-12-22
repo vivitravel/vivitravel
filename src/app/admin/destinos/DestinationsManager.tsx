@@ -103,8 +103,8 @@ export function DestinationsManager({ destinations }: { destinations: AdminDesti
                   <span className="flex h-14 w-20 shrink-0 items-center justify-center rounded-lg bg-surface text-xs text-muted">Sin foto</span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold text-navy">{d.name}</span>
-                  <span className="block truncate text-sm text-muted">{d.province}</span>
+                  <span className="block break-words font-bold text-navy">{d.name}</span>
+                  <span className="block break-words text-sm text-muted">{d.province}</span>
                 </span>
                 {d.featured && (
                   <span className="hidden rounded-full bg-orange/15 px-2 py-0.5 text-xs font-semibold text-navy sm:inline">En inicio</span>
