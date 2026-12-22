@@ -62,8 +62,8 @@ export function videoEmbedUrl(url: string): { type: "youtube" | "instagram"; emb
   if (yt) return { type: "youtube", embedUrl: `https://www.youtube.com/embed/${yt[1]}` };
 
   // Instagram posts/reels: instagram.com/p/CODE o /reel/CODE
-  const ig = url.match(/instagram\.com\/(?:p|reel)\/([A-Za-z0-9_-]+)/);
-  if (ig) return { type: "instagram", embedUrl: url };
+  const ig = url.trim().match(/^https:\/\/(?:www\.)?instagram\.com\/(?:p|reel)\/([A-Za-z0-9_-]+)/i);
+  if (ig) return { type: "instagram", embedUrl: `https://www.instagram.com/${url.includes("/reel/") ? "reel" : "p"}/${ig[1]}/` };
 
   return null;
 }

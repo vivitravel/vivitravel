@@ -8,6 +8,12 @@ import { attributeRows } from "@/lib/attribute-rows";
 import { hasActivePlan, getMyVideoLimit } from "@/lib/provider-data";
 import { notifyListingInReview, notifyNewProvider } from "@/lib/notify";
 
+// Mail del prestador: una sola dirección válida y de largo razonable (si no, se descarta).
+function cleanEmail(value: FormDataEntryValue | null): string | null {
+  const v = String(value ?? "").trim().toLowerCase();
+  return v.length <= 120 && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(v) ? v : null;
+}
+
 function generateSlug(title: string): string {
   const base = title
     .toLowerCase()
@@ -37,7 +43,7 @@ export async function upsertProvider(prevState: string | null, formData: FormDat
     instagram: String(formData.get("instagram") ?? "").trim() || null,
     facebook: String(formData.get("facebook") ?? "").trim() || null,
     website: String(formData.get("website") ?? "").trim() || null,
-    email: String(formData.get("email") ?? "").trim() || null,
+    email: cleanEmail(formData.get("email")),
     phone: String(formData.get("phone") ?? "").trim() || null,
   };
 
@@ -197,7 +203,7 @@ export async function saveListing(formData: FormData): Promise<SaveListingError 
   const mediaPaths = formData
     .getAll("media_path")
     .map(String)
-    .filter((path) => path.startsWith(`${provider.id}/`));
+    .filter((path) => new RegExp(`^${provider.id}/[A-Za-z0-9._-]+\\.(?:jpe?g|png|webp)$`, "i").test(path));
   if (mediaPaths.length && savedListingId) {
     // Van al final de las que ya están; solo hay portada nueva si no había ninguna.
     const { data: current } = await supabase
