@@ -24,25 +24,30 @@ export function UserMenu({ user }: { user: CurrentUser }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 rounded-lg border border-border-soft px-3 py-1.5 text-sm font-semibold text-navy hover:bg-surface"
+        aria-label={`Mi cuenta: ${user.nombre || user.email}`}
+        aria-expanded={open}
+        className="flex items-center rounded-full border border-border-soft p-1 hover:bg-surface"
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-turquoise text-xs font-bold text-white">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-turquoise text-sm font-bold text-white">
           {(user.nombre || user.email || "?")[0].toUpperCase()}
-        </span>
-        <span className="hidden max-w-[13rem] truncate whitespace-nowrap sm:inline">{user.nombre || user.email.split("@")[0]}</span>
-        <span className={`hidden whitespace-nowrap 2xl:inline rounded-full px-2 py-0.5 text-xs font-bold ${
-          user.rol === "prestador" || user.rol === "admin"
-            ? "bg-turquoise/15 text-turquoise"
-            : "bg-navy/10 text-navy/50"
-        }`}>
-          {user.rol === "admin" ? "Admin" : user.rol === "prestador" ? "Prestador" : "Viajero"}
         </span>
       </button>
 
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="menu-in absolute right-0 z-50 mt-2 w-48 rounded-xl border border-border-soft bg-white p-1 shadow-lg">
+          <div className="menu-in absolute right-0 z-50 mt-2 w-64 rounded-xl border border-border-soft bg-white p-1 shadow-lg">
+            <div className="border-b border-border-soft px-3 py-2.5">
+              <p className="break-words text-sm font-bold text-navy">{user.nombre || user.email.split("@")[0]}</p>
+              <p className="mt-1 break-all text-xs text-muted">{user.email}</p>
+              <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${
+                user.rol === "prestador" || user.rol === "admin"
+                  ? "bg-turquoise/15 text-turquoise"
+                  : "bg-navy/10 text-navy/50"
+              }`}>
+                {user.rol === "admin" ? "Admin" : user.rol === "prestador" ? "Prestador" : "Viajero"}
+              </span>
+            </div>
             {user.rol === "admin" && (
               <Link href="/admin" onClick={() => setOpen(false)} className={menuItem}>
                 <ShieldCheck size={14} /> Administración
