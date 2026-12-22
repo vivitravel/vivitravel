@@ -255,7 +255,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
             {listings.map((l, i) => (
               <li
                 key={l.id}
-                className={i < (vista === "galeria" ? 6 : 3) ? "anim-fade-up" : "reveal"}
+                className={`flex ${i < (vista === "galeria" ? 6 : 3) ? "anim-fade-up" : "reveal"}`}
                 style={{ "--d": i } as React.CSSProperties}
               >
                 <ListingCard listing={l} layout={vista === "galeria" ? "grid" : "row"} isFavorited={favoriteIds.has(l.id)} />

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ListingCard } from "@/components/ListingCard";
+import { DestinationSkeleton } from "@/components/PageSkeleton";
 import { mediaUrl, siteAssetUrl } from "@/lib/format";
 import { getCategories, getDestinationBySlug, searchListings } from "@/lib/data";
 import { getMyFavoriteIds } from "@/lib/user-data";
@@ -53,7 +54,7 @@ export default async function DestinoPage({ params }: Props) {
   const { slug } = await params;
   if (!(await getDestinationBySlug(slug))) notFound();
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-10">Cargando…</div>}>
+    <Suspense fallback={<DestinationSkeleton />}>
       <Content params={params} />
     </Suspense>
   );
@@ -135,7 +136,7 @@ async function Content({ params }: Pick<Props, "params">) {
         {listings.length ? (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {listings.map((l, i) => (
-              <li key={l.id} className="reveal" style={{ "--d": i } as React.CSSProperties}>
+              <li key={l.id} className="reveal flex" style={{ "--d": i } as React.CSSProperties}>
                 <ListingCard listing={l} isFavorited={favoriteIds.has(l.id)} />
               </li>
             ))}

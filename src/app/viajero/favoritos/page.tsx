@@ -50,7 +50,7 @@ export default async function FavoritosPage() {
               destination: null,
             };
             return (
-              <li key={l.id} className="anim-fade-up" style={{ "--d": Math.min(i, 8) } as React.CSSProperties}>
+              <li key={l.id} className="anim-fade-up flex" style={{ "--d": Math.min(i, 8) } as React.CSSProperties}>
                 <ListingCard listing={card} isFavorited={true} />
               </li>
             );

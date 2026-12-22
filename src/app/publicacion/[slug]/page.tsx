@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ListingPageSkeleton } from "@/components/PageSkeleton";
 import { Clock, Globe, Mail, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
 import { Facebook, Instagram } from "@/components/icons";
 import { TrackedLink, ViewTracker } from "@/components/tracking";
@@ -77,7 +78,7 @@ export default async function PublicacionPage({ params }: Props) {
   const { slug } = await params;
   if (!(await getListingBySlug(slug))) notFound();
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-10">Cargando…</div>}>
+    <Suspense fallback={<ListingPageSkeleton />}>
       <Content params={params} />
     </Suspense>
   );
