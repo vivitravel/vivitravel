@@ -29,8 +29,8 @@ export function UserMenu({ user }: { user: CurrentUser }) {
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-turquoise text-xs font-bold text-white">
           {(user.nombre || user.email || "?")[0].toUpperCase()}
         </span>
-        <span className="hidden sm:inline">{user.nombre || user.email.split("@")[0]}</span>
-        <span className={`hidden sm:inline rounded-full px-2 py-0.5 text-xs font-bold ${
+        <span className="hidden max-w-[13rem] truncate whitespace-nowrap sm:inline">{user.nombre || user.email.split("@")[0]}</span>
+        <span className={`hidden whitespace-nowrap 2xl:inline rounded-full px-2 py-0.5 text-xs font-bold ${
           user.rol === "prestador" || user.rol === "admin"
             ? "bg-turquoise/15 text-turquoise"
             : "bg-navy/10 text-navy/50"

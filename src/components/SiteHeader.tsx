@@ -21,7 +21,7 @@ export async function SiteHeader() {
 
   return (
     <header className="header-scroll sticky top-0 z-40 print:hidden border-b border-border-soft bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 lg:gap-6">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 lg:gap-8">
         <Logo height={60} responsive />
 
         <nav aria-label="Principal" className={`hidden items-center gap-4 text-sm font-semibold 2xl:gap-5 ${wide ? "2xl:flex" : "xl:flex"}`}>
