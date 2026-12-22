@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendApprovalEmail, sendRejectionEmail } from "@/lib/email";
 import { resolveProviderEmail } from "@/lib/provider-mail";
+import { fiscalUrl } from "@/lib/format";
 import { SITE_TEXT_DEFAULTS } from "@/lib/types";
 
 async function requireAdmin() {
@@ -434,6 +435,7 @@ export async function updateSiteSettings(formData: FormData) {
   const rows = keys.map((key) => {
     let value = String(formData.get(key) ?? "").trim();
     if (key === "whatsapp_number") value = value.replace(/\D/g, "");
+    if (key === "afip_data_fiscal_url") value = fiscalUrl(value);
     return { key, value };
   });
   const { error } = await supabase.from("site_settings").upsert(rows, { onConflict: "key" });

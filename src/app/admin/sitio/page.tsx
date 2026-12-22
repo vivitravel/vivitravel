@@ -101,7 +101,7 @@ const GROUPS: Group[] = [
       { key: "cuit", label: "CUIT", placeholder: "20-12345678-9" },
       { key: "legal_address", label: "Domicilio legal", help: "Se muestra en Términos, Privacidad y Cookies." },
       { key: "legal_updated", label: "Fecha de última actualización de los textos legales", placeholder: "4 de diciembre de 2026" },
-      { key: "afip_data_fiscal_url", label: "Link de Data Fiscal (ARCA)", help: "El link del código QR de Data Fiscal que da ARCA." },
+      { key: "afip_data_fiscal_url", label: "Link de Data Fiscal (ARCA)", help: "El link del código QR de Data Fiscal que da ARCA. Si pegás el código HTML completo que te da ARCA, se guarda solo el link." },
     ],
   },
 ];

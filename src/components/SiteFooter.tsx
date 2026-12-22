@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Heart, Mail } from "lucide-react";
 import { getSiteSettings } from "@/lib/data";
-import { externalUrl, whatsappLink } from "@/lib/format";
+import { externalUrl, fiscalUrl, whatsappLink } from "@/lib/format";
 import { Facebook, Instagram, TikTok, WhatsApp, YouTube } from "./icons";
 import { Logo } from "./Logo";
 
@@ -12,6 +12,7 @@ const COPYRIGHT_YEAR = 2026;
 
 export async function SiteFooter() {
   const s = await getSiteSettings();
+  const fiscal = fiscalUrl(s.afip_data_fiscal_url);
 
   const socials = [
     { href: s.instagram_url, label: "Instagram", Icon: Instagram },
@@ -73,16 +74,16 @@ export async function SiteFooter() {
         </div>
       </div>
 
-      {(s.legal_name || s.cuit || s.afip_data_fiscal_url) && (
+      {(s.legal_name || s.cuit || fiscal) && (
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-white/15 px-4 py-4 text-xs text-white/70">
           <p>
             {s.legal_name}
             {s.legal_name && s.cuit && " · "}
             {s.cuit && `CUIT ${s.cuit}`}
           </p>
-          {s.afip_data_fiscal_url && (
+          {fiscal && (
             <a
-              href={externalUrl(s.afip_data_fiscal_url)}
+              href={fiscal}
               target="_blank"
               rel="noopener noreferrer"
               className="rounded-md bg-white px-3 py-1.5 font-semibold text-navy hover:bg-surface"

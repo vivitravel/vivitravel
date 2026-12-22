@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Bed, Briefcase, Mountain, Tent, Utensils } from "lucide-react";
+import { Bed, Briefcase, Mountain, Plane, Tent, Utensils } from "lucide-react";
 import { DestinationCard } from "@/components/DestinationCard";
 import { ListingCard } from "@/components/ListingCard";
 import { SearchForm } from "@/components/SearchForm";
@@ -32,6 +32,7 @@ const CATEGORY_ICON: Record<string, typeof Bed> = {
   gastronomia: Utensils,
   servicios: Briefcase,
   camping: Tent,
+  "tip-viajes": Plane,
 };
 
 export default function Home() {
@@ -82,11 +83,11 @@ async function Categories() {
   const categories = await getCategories();
   return (
     <section className="mx-auto max-w-6xl px-4 pt-12">
-      <ul className="grid grid-cols-2 items-stretch gap-3 md:grid-cols-5">
+      <ul className="flex flex-wrap items-stretch justify-center gap-3">
         {categories.map((c, i) => {
           const Icon = CATEGORY_ICON[c.slug] ?? Briefcase;
           return (
-            <li key={c.id} className="anim-fade-up flex" style={{ "--d": Math.min(i, 5) + 3 } as React.CSSProperties}>
+            <li key={c.id} className="anim-fade-up flex basis-[calc(50%-0.375rem)] md:basis-[calc(33.333%-0.5rem)] lg:basis-[calc(16.666%-0.625rem)]" style={{ "--d": Math.min(i, 5) + 3 } as React.CSSProperties}>
               <Link
                 href={`/buscar?categoria=${c.slug}`}
                 className="group flex w-full flex-col items-center justify-center gap-3 rounded-card border border-border-soft bg-surface px-4 py-6 text-center text-sm font-semibold transition duration-200 hover:-translate-y-1 hover:border-turquoise hover:bg-white hover:shadow-[0_12px_28px_-10px_rgba(9,43,77,0.35)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cyan md:text-base"

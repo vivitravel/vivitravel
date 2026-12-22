@@ -37,6 +37,16 @@ export function whatsappLink(number: string, message?: string) {
   return `https://wa.me/${digits}${text}`;
 }
 
+// El link de Data Fiscal a veces se pega como el código HTML que da ARCA (<a href="...">...). Se extrae la dirección.
+export function fiscalUrl(value: string): string {
+  const raw = value.trim();
+  if (!raw) return "";
+  const href = raw.match(/href\s*=\s*["']([^"']+)["']/i)?.[1] ?? raw.match(/https?:\/\/[^\s"'<>]+/i)?.[0] ?? raw;
+  const url = href.trim();
+  if (/<|>/.test(url)) return "";
+  return externalUrl(url).replace(/^http:\/\//i, "https://");
+}
+
 export function externalUrl(value: string, base?: string) {
   if (/^https?:\/\//i.test(value)) return value;
   if (base) return `${base}${value.replace(/^@/, "")}`;

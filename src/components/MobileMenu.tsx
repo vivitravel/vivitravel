@@ -5,7 +5,7 @@ import { Menu } from "lucide-react";
 
 // Menú de celular. Es un <details> (abre aunque todavía no haya cargado el JavaScript)
 // que además se cierra al elegir una opción, al tocar afuera, con Escape o al volver atrás.
-export function MobileMenu({ children }: { children: ReactNode }) {
+export function MobileMenu({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -27,7 +27,7 @@ export function MobileMenu({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <details ref={ref} className="relative xl:hidden">
+    <details ref={ref} className={`relative ${wide ? "2xl:hidden" : "xl:hidden"}`}>
       <summary
         aria-label="Abrir menú"
         className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-lg border border-border-soft"
