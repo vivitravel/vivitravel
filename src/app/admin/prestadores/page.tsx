@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import { expiryInfo, fmtDate, TONE_CLASS } from "@/lib/subscription-format";
 import { requireAdminClient } from "@/lib/admin-guard";
 import { approveProvider } from "@/app/actions/admin";
+import { Pagination } from "@/components/Pagination";
+import { paginate } from "@/lib/paginate";
 import { SearchBar } from "../SearchBar";
 import { fetchAll, listHref, matches, searchQuery } from "../search";
 import { getAccountEmails } from "./account-emails";
@@ -57,7 +59,7 @@ async function getProviders(aprobados: string | undefined, q: string) {
   );
 }
 
-type Props = { searchParams: Promise<{ aprobados?: string; q?: string }> };
+type Props = { searchParams: Promise<{ aprobados?: string; q?: string; pagina?: string }> };
 
 export default async function PrestadoresPage({ searchParams }: Props) {
   await connection();
@@ -67,6 +69,7 @@ export default async function PrestadoresPage({ searchParams }: Props) {
   const providers = await getProviders(aprobados, q);
   const now = new Date().getTime();
   const count = providers.length;
+  const { items: shown, page, pages } = paginate(providers, params.pagina, 25);
 
   return (
     <div className="space-y-5">
@@ -97,6 +100,7 @@ export default async function PrestadoresPage({ searchParams }: Props) {
       <p role="status" className="text-sm text-muted">
         {count} {count === 1 ? "prestador" : "prestadores"}
         {q && ` para “${q}”`}
+        {pages > 1 && ` · página ${page} de ${pages}`}
       </p>
 
       {count === 0 ? (
@@ -112,7 +116,7 @@ export default async function PrestadoresPage({ searchParams }: Props) {
         </div>
       ) : (
         <ul className="space-y-3">
-          {providers.map((p) => {
+          {shown.map((p) => {
             const activeSub = p.subscriptions.find((s) => s.status === "active");
             const expiry = activeSub?.expires_at ? expiryInfo(activeSub.expires_at, now) : null;
             const place = [p.locality, p.province].filter(Boolean).join(", ");
@@ -188,6 +192,8 @@ export default async function PrestadoresPage({ searchParams }: Props) {
           })}
         </ul>
       )}
+
+      <Pagination current={page} total={pages} hrefFor={(n) => listHref(PATH, { aprobados, q, pagina: n > 1 ? String(n) : undefined })} />
     </div>
   );
 }

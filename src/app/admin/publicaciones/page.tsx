@@ -8,6 +8,8 @@ import { PublicacionActions } from "./PublicacionActions";
 import { bulkSetListingStatus } from "@/app/actions/admin";
 import { SelectAll } from "./SelectAll";
 import { bulkAddTag } from "@/app/actions/tags";
+import { Pagination } from "@/components/Pagination";
+import { paginate } from "@/lib/paginate";
 import { SearchBar } from "../SearchBar";
 import { fetchAll, listHref, matches, searchQuery } from "../search";
 
@@ -15,7 +17,7 @@ export const metadata: Metadata = { title: "Publicaciones — Admin" };
 
 const PATH = "/admin/publicaciones";
 // Las que se muestran de una vez; el resto se encuentra con el buscador.
-const SHOWN = 500;
+const PAGE_SIZE = 50;
 
 const STATUS_LABEL: Record<string, { label: string; cls: string }> = {
   draft:     { label: "Borrador",    cls: "bg-gray-100 text-gray-700" },
@@ -47,7 +49,7 @@ async function getListings(status: string | undefined, q: string) {
   );
 }
 
-type Props = { searchParams: Promise<{ status?: string; q?: string; omitidas?: string; sinmail?: string }> };
+type Props = { searchParams: Promise<{ status?: string; q?: string; omitidas?: string; sinmail?: string; pagina?: string }> };
 
 export default async function PublicacionesPage({ searchParams }: Props) {
   await connection();
@@ -56,7 +58,7 @@ export default async function PublicacionesPage({ searchParams }: Props) {
   const q = searchQuery(params.q);
   const sinMail = Number.parseInt(params.sinmail ?? "", 10) || 0;
   const found = await getListings(status, q);
-  const listings = found.slice(0, SHOWN);
+  const { items: listings, page, pages } = paginate(found, params.pagina, PAGE_SIZE);
   const { data: tags } = await (await requireAdminClient()).from("tags").select("id, name").order("sort_order");
   // Cada búsqueda o filtro tiene su propio formulario: Next deja ocultas en la página las
   // vistas anteriores, y sus casillas marcadas no tienen que entrar en las acciones en lote.
@@ -117,7 +119,7 @@ export default async function PublicacionesPage({ searchParams }: Props) {
       <p role="status" className="text-sm text-muted">
         {found.length} {found.length === 1 ? "publicación" : "publicaciones"}
         {q && ` para “${q}”`}
-        {found.length > SHOWN && `. Se muestran las ${SHOWN} más nuevas: usá el buscador para encontrar el resto.`}
+        {pages > 1 && ` · página ${page} de ${pages}`}
       </p>
 
       {listings.length > 0 && (
@@ -242,6 +244,8 @@ export default async function PublicacionesPage({ searchParams }: Props) {
           </table>
         </div>
       )}
+
+      <Pagination current={page} total={pages} hrefFor={(n) => listHref("/admin/publicaciones", { status, q, pagina: n > 1 ? String(n) : undefined })} />
     </div>
   );
 }

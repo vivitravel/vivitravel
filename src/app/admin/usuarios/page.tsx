@@ -3,15 +3,17 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { requireAdminClient } from "@/lib/admin-guard";
 import { createClient } from "@/lib/supabase/server";
+import { Pagination } from "@/components/Pagination";
+import { paginate } from "@/lib/paginate";
 import { SearchBar } from "../SearchBar";
-import { fetchAll, matches, searchQuery } from "../search";
+import { fetchAll, listHref, matches, searchQuery } from "../search";
 import { getAccountEmails } from "../prestadores/account-emails";
 import { UsersList, type AdminUser } from "./UsersList";
 
 export const metadata: Metadata = { title: "Usuarios — Admin" };
 
 // Los que se muestran de una vez; el resto se encuentra con el buscador.
-const SHOWN = 200;
+const PAGE_SIZE = 50;
 
 async function getUsers(): Promise<AdminUser[]> {
   const supabase = await requireAdminClient();
@@ -38,13 +40,15 @@ async function getUsers(): Promise<AdminUser[]> {
   }));
 }
 
-type Props = { searchParams: Promise<{ q?: string }> };
+type Props = { searchParams: Promise<{ q?: string; pagina?: string }> };
 
 export default async function UsuariosPage({ searchParams }: Props) {
   await connection();
-  const q = searchQuery((await searchParams).q);
+  const sp = await searchParams;
+  const q = searchQuery(sp.q);
   const all = await getUsers();
   const users = q ? all.filter((u) => matches(q, [u.name, u.email])) : all;
+  const { items: shown, page, pages } = paginate(users, sp.pagina, PAGE_SIZE);
   const { data: { user } } = await (await createClient()).auth.getUser();
 
   return (
@@ -56,7 +60,7 @@ export default async function UsuariosPage({ searchParams }: Props) {
       <p role="status" className="text-sm text-muted">
         {users.length} {users.length === 1 ? "usuario" : "usuarios"}
         {q && ` para “${q}”`}
-        {users.length > SHOWN && `. Se muestran los ${SHOWN} más nuevos: usá el buscador para encontrar al resto.`}
+        {pages > 1 && ` · página ${page} de ${pages}`}
       </p>
 
       {users.length === 0 ? (
@@ -64,8 +68,10 @@ export default async function UsuariosPage({ searchParams }: Props) {
           {q ? `No encontramos ningún usuario para “${q}”.` : "Todavía no hay usuarios."}
         </p>
       ) : (
-        <UsersList users={users.slice(0, SHOWN)} currentUserId={user?.id ?? ""} />
+        <UsersList users={shown} currentUserId={user?.id ?? ""} />
       )}
+
+      <Pagination current={page} total={pages} hrefFor={(n) => listHref("/admin/usuarios", { q, pagina: n > 1 ? String(n) : undefined })} />
     </div>
   );
 }

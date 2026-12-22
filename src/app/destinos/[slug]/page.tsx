@@ -65,8 +65,8 @@ async function Content({ params }: Pick<Props, "params">) {
   const destination = await getDestinationBySlug(slug);
   if (!destination) notFound();
 
-  const [listings, categories, favoriteIds] = await Promise.all([
-    searchListings({ destino: slug }, 1, 200).then((r) => r.items),
+  const [{ items: listings, total }, categories, favoriteIds] = await Promise.all([
+    searchListings({ destino: slug }, 1, 24),
     getCategories(),
     getMyFavoriteIds(),
   ]);
@@ -145,6 +145,13 @@ async function Content({ params }: Pick<Props, "params">) {
           <p className="anim-fade-in rounded-card border border-dashed border-border-soft p-8 text-center text-muted">
             Todavía no hay propuestas publicadas en este destino.
           </p>
+        )}
+        {total > listings.length && (
+          <div className="mt-8 text-center">
+            <Link href={`/buscar?destino=${slug}`} className="btn btn-secondary">
+              Ver las {total} propuestas de {destination.name}
+            </Link>
+          </div>
         )}
       </section>
     </main>

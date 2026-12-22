@@ -100,7 +100,7 @@ export async function SiteFooter() {
 
       <div className="border-t border-white/15 px-4 py-4 text-center text-xs text-white/70">
         <p>
-          Copyright © {COPYRIGHT_YEAR} {s.legal_name || "Vivitravels"} | Desarrollado por{" "}
+          © {COPYRIGHT_YEAR} ViviTravels. Todos los derechos reservados | Desarrollado por{" "}
           <a
             href="https://globalalora.com/"
             target="_blank"
