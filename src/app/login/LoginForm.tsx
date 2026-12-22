@@ -16,11 +16,18 @@ export function RegisterLink() {
 }
 
 export function LoginForm() {
-  const next = useSearchParams().get("next");
+  const params = useSearchParams();
+  const next = params.get("next");
+  const confirmed = params.get("confirmado") === "1";
   const [error, action, pending] = useActionState(login, null);
 
   return (
     <form action={action} className="flex flex-col gap-4">
+      {confirmed && (
+        <p role="status" className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">
+          ¡Listo! Confirmamos tu cuenta. Ya podés iniciar sesión.
+        </p>
+      )}
       {next && <input type="hidden" name="next" value={next} />}
 
       {error && (
