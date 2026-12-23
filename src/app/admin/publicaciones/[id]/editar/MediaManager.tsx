@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { useRef, useState, useTransition } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 import { ImagePlus, Star, Trash2 } from "lucide-react";
@@ -95,8 +96,9 @@ export function MediaManager({ listingId, title, media }: { listingId: string; t
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() => {
-                    if (confirm("¿Borrar esta foto? No se puede recuperar.")) startTransition(() => deleteListingMedia(m.id));
+                  onClick={async () => {
+                    const ok = await confirmDialog({ title: "¿Borrar esta foto?", message: "No se puede recuperar.", confirmLabel: "Borrar", danger: true });
+                    if (ok) startTransition(() => deleteListingMedia(m.id));
                   }}
                   className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40"
                 >

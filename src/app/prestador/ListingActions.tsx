@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { confirmDialog } from "@/components/ConfirmDialog";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { deleteListing, pauseListing, republishListing, type ListingActionResult } from "@/app/actions/provider";
@@ -36,8 +37,14 @@ export function ListingActions({ id, slug, title, status, canRepublish }: Props)
     });
   }
 
-  function handleDelete() {
-    if (confirm(`¿Borrar “${title}”? Se borra con sus fotos y no se puede recuperar.`)) run(deleteListing);
+  async function handleDelete() {
+    const ok = await confirmDialog({
+      title: `¿Borrar “${title}”?`,
+      message: "Se borra con sus fotos y no se puede recuperar.",
+      confirmLabel: "Borrar",
+      danger: true,
+    });
+    if (ok) run(deleteListing);
   }
 
   return (

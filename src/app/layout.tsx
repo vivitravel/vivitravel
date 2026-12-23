@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { SiteFooter, WhatsAppFloat } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { JsonLd } from "@/components/JsonLd";
+import { Toaster } from "@/components/Toaster";
+import { ConfirmHost } from "@/components/ConfirmDialog";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/jsonld";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -66,6 +68,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="flex-1">{children}</div>
         <SiteFooter />
         <WhatsAppFloat />
+        <Toaster />
+        <ConfirmHost />
       </body>
     </html>
   );

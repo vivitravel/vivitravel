@@ -5,6 +5,7 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { setListingStatus, setListingFeatured, deleteListingAdmin } from "@/app/actions/admin";
 import { showToast } from "@/components/Toaster";
+import { confirmDialog } from "@/components/ConfirmDialog";
 
 type Props = {
   listingId: string;
@@ -56,10 +57,13 @@ export function PublicacionActions({ listingId, currentStatus, featured, isEdito
 
   const publish = () => run(() => setListingStatus(listingId, "published"), closeRejectForm);
 
-  const pause = () => {
-    if (confirm("¿Pausar esta publicación? Deja de verse en el sitio.")) {
-      run(() => setListingStatus(listingId, "paused"), closeRejectForm);
-    }
+  const pause = async () => {
+    const ok = await confirmDialog({
+      title: "¿Pausar esta publicación?",
+      message: "Deja de verse en el sitio. Después se puede volver a publicar.",
+      confirmLabel: "Pausar",
+    });
+    if (ok) run(() => setListingStatus(listingId, "paused"), closeRejectForm);
   };
 
   const handleReject = () => {
@@ -128,10 +132,14 @@ export function PublicacionActions({ listingId, currentStatus, featured, isEdito
         )}
         <button
           type="button"
-          onClick={() => {
-            if (confirm("¿Eliminar esta publicación? Se borra del sitio y no se puede recuperar.")) {
-              run(() => deleteListingAdmin(listingId, !showReview));
-            }
+          onClick={async () => {
+            const ok = await confirmDialog({
+              title: "¿Eliminar esta publicación?",
+              message: "Se borra del sitio con sus fotos y no se puede recuperar.",
+              confirmLabel: "Eliminar",
+              danger: true,
+            });
+            if (ok) run(() => deleteListingAdmin(listingId, !showReview));
           }}
           disabled={pending}
           className={`rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-50 ${size}`}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { unstable_rethrow } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { deleteTrip } from "@/app/actions/trip";
@@ -23,8 +24,14 @@ export function DeleteTripButton({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  function handleDelete() {
-    if (!confirm(`¿Eliminar la ruta "${title}"? No se puede recuperar.`)) return;
+  async function handleDelete() {
+    const ok = await confirmDialog({
+      title: `¿Eliminar la ruta "${title}"?`,
+      message: "Se borra con todas sus paradas y no se puede recuperar.",
+      confirmLabel: "Eliminar",
+      danger: true,
+    });
+    if (!ok) return;
     setError(null);
     startTransition(async () => {
       try {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { confirmDialog } from "@/components/ConfirmDialog";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Star, Trash2 } from "lucide-react";
 import { arrangeListingPhotos, removeListingPhoto, type PhotoResult } from "@/app/actions/listing-photos";
@@ -65,8 +66,9 @@ export function PhotoManager({ listingId, photos }: { listingId: string; photos:
                 type="button"
                 className={`${button} hover:!text-red-600`}
                 disabled={pending}
-                onClick={() => {
-                  if (confirm("¿Borrar esta foto? No se puede recuperar.")) run(() => removeListingPhoto(listingId, photo.id));
+                onClick={async () => {
+                  const ok = await confirmDialog({ title: "¿Borrar esta foto?", message: "No se puede recuperar.", confirmLabel: "Borrar", danger: true });
+                  if (ok) run(() => removeListingPhoto(listingId, photo.id));
                 }}
                 aria-label={`Borrar la foto ${i + 1}`}
                 title="Borrar"
