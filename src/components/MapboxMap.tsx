@@ -12,7 +12,8 @@ type Props = {
 export function MapboxMap({ lat, lng, title, className = "h-64 w-full rounded-card" }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
-  // La librería del mapa pesa ~500 KB y frena la página: se baja recién cuando el mapa está por aparecer en pantalla.
+  // La librería del mapa pesa ~500 KB y frena la página: se baja recién cuando el mapa está por aparecer en pantalla
+  // y la persona ya empezó a usar la página (o pasaron unos segundos), para no competir con la carga inicial.
   const [near, setNear] = useState(false);
 
   useEffect(() => {
@@ -21,17 +22,35 @@ export function MapboxMap({ lat, lng, title, className = "h-64 w-full rounded-ca
       setNear(true);
       return;
     }
+    let visible = false;
+    let ready = false;
+    const check = () => {
+      if (visible && ready) {
+        setNear(true);
+        cleanup();
+      }
+    };
+    const markReady = () => {
+      ready = true;
+      check();
+    };
+    const events = ["scroll", "pointerdown", "touchstart", "keydown"] as const;
+    const timer = setTimeout(markReady, 6000);
+    events.forEach((e) => window.addEventListener(e, markReady, { once: true, passive: true }));
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          setNear(true);
-          observer.disconnect();
-        }
+        visible = entry.isIntersecting;
+        check();
       },
       { rootMargin: "100px" },
     );
     observer.observe(container.current);
-    return () => observer.disconnect();
+    function cleanup() {
+      clearTimeout(timer);
+      observer.disconnect();
+      events.forEach((e) => window.removeEventListener(e, markReady));
+    }
+    return cleanup;
   }, [token]);
 
   useEffect(() => {
