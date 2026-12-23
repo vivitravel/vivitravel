@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Props = {
   lat: number;
@@ -12,9 +12,30 @@ type Props = {
 export function MapboxMap({ lat, lng, title, className = "h-64 w-full rounded-card" }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+  // La librería del mapa pesa ~500 KB y frena la página: se baja recién cuando el mapa está por aparecer en pantalla.
+  const [near, setNear] = useState(false);
 
   useEffect(() => {
     if (!container.current || !token) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNear(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "400px" },
+    );
+    observer.observe(container.current);
+    return () => observer.disconnect();
+  }, [token]);
+
+  useEffect(() => {
+    if (!near || !container.current || !token) return;
 
     let map: mapboxgl.Map;
     // Si el efecto se limpia antes de que cargue la librería, no hay que crear el mapa.
@@ -41,9 +62,9 @@ export function MapboxMap({ lat, lng, title, className = "h-64 w-full rounded-ca
       cancelled = true;
       map?.remove();
     };
-  }, [lat, lng, title, token]);
+  }, [near, lat, lng, title, token]);
 
   if (!token) return null;
 
-  return <div ref={container} className={className} />;
+  return <div ref={container} className={`${className} bg-surface`} />;
 }
