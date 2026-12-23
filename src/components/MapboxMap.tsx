@@ -28,7 +28,7 @@ export function MapboxMap({ lat, lng, title, className = "h-64 w-full rounded-ca
           observer.disconnect();
         }
       },
-      { rootMargin: "400px" },
+      { rootMargin: "100px" },
     );
     observer.observe(container.current);
     return () => observer.disconnect();
