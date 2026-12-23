@@ -41,7 +41,7 @@ export function Toaster() {
             t.kind === "ok"
               ? "border-turquoise/30 bg-white text-navy"
               : t.kind === "warning"
-                ? "border-orange/40 bg-orange/10 text-navy"
+                ? "border-orange/50 bg-[#FFF3E0] text-navy"
                 : "border-red-300 bg-red-50 text-red-800"
           }`}
         >
