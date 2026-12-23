@@ -16,7 +16,7 @@ function CardSkeleton() {
 
 export function DestinationSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Cargando destino">
+    <div aria-busy="true" aria-label="Cargando destino" className="min-h-screen">
       <div className="min-h-[18rem] bg-navy" />
       <div className="mx-auto grid max-w-6xl gap-5 px-4 py-10 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, i) => (
@@ -29,7 +29,7 @@ export function DestinationSkeleton() {
 
 export function ListingPageSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Cargando propuesta" className="mx-auto max-w-6xl px-4 py-8">
+    <div aria-busy="true" aria-label="Cargando propuesta" className="mx-auto min-h-screen max-w-6xl px-4 py-8">
       <div className="grid gap-8 lg:grid-cols-[3fr_2fr]">
         <div className="aspect-[4/3] animate-pulse rounded-card bg-surface" />
         <div className="space-y-4">

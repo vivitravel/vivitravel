@@ -52,7 +52,7 @@ export default function BuscarPage({ searchParams }: PageProps<"/buscar">) {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="mb-4 text-3xl font-bold">Buscar propuestas</h1>
-      <Suspense fallback={<div className="h-40 animate-pulse rounded-card bg-surface" />}>
+      <Suspense fallback={<div className="min-h-screen"><div className="h-40 animate-pulse rounded-card bg-surface" /></div>}>
         <Results searchParams={searchParams} />
       </Suspense>
     </main>
