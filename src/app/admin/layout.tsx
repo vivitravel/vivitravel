@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LayoutDashboard, FileText, Building2, Users, MapPin, Tag, CreditCard, Settings } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
+import { Toaster } from "@/components/Toaster";
 
 const nav = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -48,6 +49,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </nav>
         <main className="min-w-0">{children}</main>
       </div>
+      <Toaster />
     </div>
   );
 }

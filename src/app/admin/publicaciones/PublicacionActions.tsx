@@ -4,6 +4,7 @@ import { useLayoutEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { setListingStatus, setListingFeatured, deleteListingAdmin } from "@/app/actions/admin";
+import { showToast } from "@/components/Toaster";
 
 type Props = {
   listingId: string;
@@ -38,8 +39,8 @@ export function PublicacionActions({ listingId, currentStatus, featured, isEdito
       try {
         const r = await fn();
         setResult(r);
-        // En la lista filtrada la fila puede desaparecer con su aviso: lo importante va en una ventana.
-        if (showReview && (!r.ok || r.warning)) alert(r.message);
+        // En la lista filtrada la fila puede desaparecer con su aviso: lo importante va en un cartel aparte.
+        if (showReview && (!r.ok || r.warning)) showToast(r.message, r.ok ? "warning" : "error");
         if (r.ok) onOk?.();
       } catch (e) {
         unstable_rethrow(e); // la redirección después de eliminar
